@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche d’injection</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 794px; min-height: 1123px; box-sizing: border-box; padding: 48px 56px; background: #FFFFFF; color: #1A1A1A; font-family: Montserrat, sans-serif; font-size: 12.5px; line-height: 18px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 18px">
+
+  <header style="display: flex; align-items: flex-start; gap: 16px">
+    <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; font-weight: 600; color: #326BF1; letter-spacing: 0.04em">IODOSAFE</span>
+      <h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 700">Fiche d’injection</h1>
+      <span>Examen <strong>254221</strong> · Urgence AVC · 11/11/2026</span>
+      <span style="color: #5A5A5A">Configuration 1.0.0 du 2026-11-10</span>
+    </div>
+    <div style="flex: none; width: 260px; height: 110px; box-sizing: border-box; border: 1.5px dashed #9AA0A8; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #5A5A5A; font-size: 12px">Coller l’étiquette patient ici</div>
+  </header>
+
+  <div style="padding: 10px 14px; border: 1.5px solid #D92D20; border-radius: 10px; color: #B42318; font-weight: 600">PROTOTYPE PÉDAGOGIQUE — configuration non validée par le service. Ne pas utiliser sur patient.</div>
+
+  <section style="display: flex; flex-direction: column; gap: 6px">
+    <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 700; border-bottom: 1.5px solid #1A1A1A; padding-bottom: 4px">Patient</h2>
+    <span>67 ans · 74 kg · femme · créatinine non disponible (eDFG non calculé)</span>
+    <span>Antécédents « oui » : pathologie rénale, HTA ou diabète ; traitement anticoagulant</span>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 6px">
+    <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 700; border-bottom: 1.5px solid #1A1A1A; padding-bottom: 4px">Dose</h2>
+    <table style="width: 100%; border-collapse: collapse">
+      <thead>
+        <tr style="text-align: left; color: #5A5A5A"><th style="padding: 6px 8px 6px 0; font-weight: 600"></th><th style="padding: 6px 8px; font-weight: 600">Volume</th><th style="padding: 6px 8px; font-weight: 600">Débit</th><th style="padding: 6px 8px; font-weight: 600">Dose d’iode</th><th style="padding: 6px 8px; font-weight: 600">Écart</th></tr>
+      </thead>
+      <tbody>
+        <tr style="border-top: 1px solid #D0D4DA"><td style="padding: 6px 8px 6px 0; font-weight: 600">Proposée</td><td style="padding: 6px 8px">40 mL</td><td style="padding: 6px 8px">5 mL/s</td><td style="padding: 6px 8px">14,8 gI (démo)</td><td style="padding: 6px 8px">—</td></tr>
+        <tr style="border-top: 1px solid #D0D4DA"><td style="padding: 6px 8px 6px 0; font-weight: 600">Préparée</td><td style="padding: 6px 8px">40 mL</td><td style="padding: 6px 8px">5 mL/s</td><td style="padding: 6px 8px">14,8 gI</td><td style="padding: 6px 8px">0 %</td></tr>
+        <tr style="border-top: 1px solid #D0D4DA; border-bottom: 1px solid #D0D4DA"><td style="padding: 6px 8px 6px 0; font-weight: 600">Injectée</td><td style="padding: 6px 8px">40 mL</td><td style="padding: 6px 8px">5 mL/s</td><td style="padding: 6px 8px">14,8 gI</td><td style="padding: 6px 8px">0 %</td></tr>
+      </tbody>
+    </table>
+    <span>Produit à 370 mgI/mL · lot <strong>24A117</strong> · péremption non renseignée · injection à <strong>09:58</strong> · rinçage 40 mL · délai d’acquisition 6 s · cathéter 18G, pli du coude</span>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 6px">
+    <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 700; border-bottom: 1.5px solid #1A1A1A; padding-bottom: 4px">Alertes</h2>
+    <span><strong>▲ ATTENTION</strong> — Fonction rénale non évaluée. Règle : créatinine non disponible (§8.1, §9.4). Avis du radiologue après coup.</span>
+    <span><strong>▲ ATTENTION</strong> — Capacité du cathéter non renseignée. Règle : débit maximal du 18G non configuré (§10.3, Q15).</span>
+    <span><strong>ⓘ INFO</strong> — Plage de poids non configurée (§10.3, à valider).</span>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 6px">
+    <h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 700; border-bottom: 1.5px solid #1A1A1A; padding-bottom: 4px">Validations, incidents</h2>
+    <span>Préparation validée par Manipulateur Démo à 09:47.</span>
+    <span>Injection saisie par Manipulateur Démo à 10:01 (injectée à 09:58).</span>
+    <span><strong>Avis du radiologue : en attente</strong> (après coup, urgence).</span>
+    <span>Incidents : aucun.</span>
+  </section>
+
+  <div style="flex-grow: 1"></div>
+  <footer style="display: flex; gap: 24px">
+    <div style="flex: 1 1 0; height: 80px; border-top: 1px solid #1A1A1A; padding-top: 6px; color: #5A5A5A">Manipulateur — signature</div>
+    <div style="flex: 1 1 0; height: 80px; border-top: 1px solid #1A1A1A; padding-top: 6px; color: #5A5A5A">Radiologue — signature</div>
+  </footer>
+  <span style="color: #5A5A5A; font-size: 11px">Imprimé le 11/11/2026 à 10:03 · IodoSafe · page 1/1</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

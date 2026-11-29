@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vérification de la saisie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} a{color:#326BF1} a:hover{color:#2452C4}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="examen" etape="2" retour="Saisie-tablette.dc.html" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <div style="flex: 1 1 0; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0 0 8px; font-size: 28px; line-height: 36px; font-weight: 700">Vérifier la saisie</h1>
+        <sc-for list="{{ recap }}" as="r" hint-placeholder-count="4">
+          <div style="display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-top: 1px solid #E6E8EC">
+            <span style="flex: none; width: 190px; font-size: 14px; line-height: 24px; font-weight: 600; color: #686868">{{ r.titre }}</span>
+            <span style="flex-grow: 1; font-size: 16px; line-height: 24px; font-weight: 500">{{ r.texte }}</span>
+            <a href="Saisie-tablette.dc.html" style="flex: none; min-height: 48px; margin: -12px 0; display: flex; align-items: center; font-size: 15px; font-weight: 600; text-decoration: none">Modifier</a>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <h2 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600">Pourquoi cette dose ?</h2>
+          <span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #686868">Configuration 1.0.0 · valeurs de démonstration</span>
+        </div>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{ calcul }}" as="c" hint-placeholder-count="5">
+            <li style="display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 24px">
+              <span style="flex: none; width: 28px; height: 28px; border-radius: 14px; background: #EAF0FE; color: #2452C4; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{ c.n }}</span>
+              <span>{{ c.texte }}</span>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </div>
+
+    <aside style="flex: none; width: 440px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #326BF1; color: #FFFFFF; border-radius: 24px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0.02em">VOLUME PROPOSÉ</span>
+          <span style="font-size: 36px; line-height: 44px; font-weight: 700">40 mL</span>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: flex-end; font-size: 16px; line-height: 24px; font-weight: 500">
+          <span>à 5 mL/s</span><span>14,8 gI</span>
+        </div>
+      </section>
+
+      <section style="flex-grow: 1; min-height: 0; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">Alertes à lire (3)</h2>
+        <sc-for list="{{ alertes }}" as="a" hint-placeholder-count="3">
+          <div style="{{ a.fond }}">
+            <span style="{{ a.mot }}">{{ a.niveau }}</span>
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600">{{ a.titre }}</span>
+            <span style="font-size: 14px; line-height: 20px">{{ a.message }}</span>
+            <span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #5A5A5A">Règle : {{ a.regle }} · Source : {{ a.source }}</span>
+          </div>
+        </sc-for>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 16px; border: 1.5px dashed #E6E8EC; font-size: 14px; line-height: 20px">
+          <svg aria-hidden="true" style="flex: none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#326BF1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg>
+          <span><strong style="font-weight: 600">Avis du radiologue :</strong> à enregistrer après coup. Rien ne bloque l’examen.</span>
+        </div>
+      </section>
+
+      <a href="Validation.dc.html" style="flex: none; height: 80px; border-radius: 999px; background: #326BF1; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; text-decoration: none">Continuer vers la validation</a>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const recap = [
+{ titre: 'PATIENT', texte: '67 ans · 74 kg · femme' },
+{ titre: 'FONCTION RÉNALE', texte: 'Créatinine non disponible : eDFG non calculé' },
+{ titre: 'PRODUIT ET VOIE', texte: 'Produit à 370 mgI/mL · voie veineuse · cathéter 18G · pli du coude · veines non fragiles' },
+{ titre: 'ANTÉCÉDENTS « OUI »', texte: 'Pathologie rénale, HTA ou diabète · traitement anticoagulant (noté, sans alerte). Les 10 autres : non.' }
+];
+const calcul = [
+'Adulte, 74 kg : tranche 2 de la grille → 14,8 gI',
+'Volume = 14,8 gI ÷ 370 mgI/mL = 40 mL (Produit à 370 mgI/mL)',
+'Débit proposé par le protocole : 5 mL/s',
+'Durée du bolus = 40 mL ÷ 5 mL/s = 8 s',
+'Rinçage : 40 mL au même débit (8 s)'
+].map((texte, i) => ({ texte, n: String(i + 1) }));
+const att = { fond: 'display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #FFFAEB', mot: 'font-size: 13px; line-height: 18px; font-weight: 600; color: #B54708', niveau: '▲ ATTENTION' };
+const inf = { fond: 'display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #EEEFF1', mot: 'font-size: 13px; line-height: 18px; font-weight: 600; color: #5A5A5A', niveau: 'ⓘ INFO' };
+const alertes = [
+{ ...att, titre: 'Fonction rénale non évaluée', message: 'Créatinine non disponible. Urgence : ne pas retarder l’examen, avis du radiologue à enregistrer après coup.', regle: 'Créatinine non disponible', source: '§8.1, §9.4' },
+{ ...att, titre: 'Capacité du cathéter non renseignée', message: 'Vérifier sur la notice que le cathéter supporte le débit prévu.', regle: 'Débit maximal du 18G non configuré', source: '§10.3, Q15' },
+{ ...inf, titre: 'Plage de poids non configurée', message: 'Le contrôle « poids hors plage » est inactif tant que le service ne l’a pas renseigné.', regle: 'patient.poidsValideKg vide', source: '§10.3, à valider' }
+];
+return { recap, calcul, alertes };
+}
+}
+</script>
+</body>
+</html>

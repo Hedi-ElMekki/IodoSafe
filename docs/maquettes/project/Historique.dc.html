@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Historique des examens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} input::placeholder{color:#686868}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="app" actif="historique" hint-size="100%,56px"></dc-import>
+
+  <div role="note" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #FFFAEB; font-size: 15px; line-height: 22px">
+    <svg aria-hidden="true" style="flex: none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+    <span style="flex-grow: 1"><strong style="font-weight: 600; color: #B54708">ATTENTION</strong> — Dernière sauvegarde il y a 8 jours. Les données ne sont que sur cet appareil.</span>
+    <button type="button" style="flex: none; height: 48px; padding: 0 20px; border-radius: 999px; border: none; background: #326BF1; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600">Sauvegarder maintenant</button>
+  </div>
+
+  <section style="flex-grow: 1; min-height: 0; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; flex-grow: 1">Historique</h1>
+      <button type="button" style="height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #2D2D2D">Exporter CSV</button>
+      <button type="button" style="height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #2D2D2D">Exporter JSON</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <label for="cherche" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Rechercher un numéro d’examen</label>
+      <input id="cherche" placeholder="Rechercher un numéro d’examen" style="flex: 1 1 280px; height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 16px; color: #2D2D2D">
+      <div role="group" aria-label="Filtrer par statut" style="display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: #F4F5F7">
+        <sc-for list="{{ filtres }}" as="f" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{ f.sel }}" style="{{ f.style }}">{{ f.nom }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="flex-grow: 1; min-height: 0; overflow: auto">
+      <table style="width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px">
+        <thead>
+          <tr style="text-align: left; color: #686868; font-size: 13px; line-height: 18px">
+            <th style="padding: 10px 12px; font-weight: 600">NUMÉRO</th><th style="padding: 10px 12px; font-weight: 600">DATE</th><th style="padding: 10px 12px; font-weight: 600">MODE</th><th style="padding: 10px 12px; font-weight: 600">STATUT</th><th style="padding: 10px 12px; font-weight: 600">INJECTÉ</th><th style="padding: 10px 12px; font-weight: 600">AVIS RADIOLOGUE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ lignes }}" as="l" hint-placeholder-count="7">
+            <tr style="border-top: 1px solid #E6E8EC; height: 60px">
+              <td style="padding: 8px 12px; font-weight: 600"><a href="Cloture.dc.html" style="color: #2452C4; text-decoration: none">{{ l.num }}</a></td>
+              <td style="padding: 8px 12px">{{ l.date }}</td>
+              <td style="padding: 8px 12px">{{ l.mode }}</td>
+              <td style="padding: 8px 12px"><span style="{{ l.chip }}">{{ l.statut }}</span></td>
+              <td style="padding: 8px 12px">{{ l.inj }}</td>
+              <td style="padding: 8px 12px; color: #5A5A5A">{{ l.avis }}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const filtres = ['Tous', 'En cours', 'Clôturés', 'Annulés'].map((nom, i) => ({ nom, sel: i === 0 ? 'true' : 'false', style: 'height: 44px; padding: 0 16px; border: none; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 600; ' + (i === 0 ? 'background: #326BF1; color: #FFFFFF' : 'background: transparent; color: #2D2D2D') }));
+const c = (bg, fg) => 'display: inline-flex; padding: 4px 12px; border-radius: 999px; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+const S = {
+cloture: ['Clôturé', c('#ECFDF3', '#067647')],
+injecte: ['Injection enregistrée', c('#FFFAEB', '#B54708')],
+prepare: ['Préparation validée', c('#EAF0FE', '#2452C4')],
+cours: ['En cours de saisie', c('#EEEFF1', '#5A5A5A')],
+annule: ['Annulé', c('#FEF3F2', '#B42318')]
+};
+const lignes = [
+['254221', '11/11 09:40', 'Urgence AVC', 'injecte', '40 mL', 'En attente'],
+['254219', '11/11 10:05', 'Programmé', 'cours', '—', '—'],
+['254203', '11/11 09:47', 'Urgence AVC', 'prepare', '—', '—'],
+['254187', '11/11 08:12', 'Urgence AVC', 'injecte', 'Enregistré', 'Accord · 08:40'],
+['254150', '10/11 17:31', 'Urgence AVC', 'cloture', 'Enregistré', 'Accord · 18:02'],
+['254122', '10/11 14:06', 'Programmé', 'annule', '—', '—'],
+['254098', '10/11 11:20', 'Urgence AVC', 'cloture', 'Enregistré', 'Non requis']
+].map(([num, date, mode, s, inj, avis]) => ({ num, date, mode, statut: S[s][0], chip: S[s][1], inj, avis }));
+return { filtres, lignes };
+}
+}
+</script>
+</body>
+</html>

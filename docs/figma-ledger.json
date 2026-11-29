@@ -1,0 +1,4 @@
+{"fileKey":"IFC8VC755rsF38NRJn4Dep","url":"https://www.figma.com/design/IFC8VC755rsF38NRJn4Dep","note":"Starter plan: 1 mode per collection -> Couleurs – Clair / Couleurs – Sombre separate collections",
+"collections":{"Primitives":"VariableCollectionId:2:33","Couleurs – Clair":"VariableCollectionId:2:63","Couleurs – Sombre":"VariableCollectionId:2:84","Dimensions":"VariableCollectionId:2:105"},
+"clairFirstVar":"VariableID:2:64 (bg/page) .. 2:83","sombreFirstVar":"VariableID:2:85 .. 2:104","dims":"VariableID:2:106 .. 2:117",
+"textStyles":["Dose / Affichage","Titre 1","Titre 2","Corps fort","Corps","Libellé","Légende","Bouton"],"effectStyles":["Ombre / Carte"]}

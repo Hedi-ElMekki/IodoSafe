@@ -1,0 +1,26 @@
+/* Police Montserrat embarquée dans l'application (aucune ressource réseau à l'exécution). */
+@import '@fontsource/montserrat/400.css';
+@import '@fontsource/montserrat/500.css';
+@import '@fontsource/montserrat/600.css';
+@import '@fontsource/montserrat/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  font-family: Montserrat, system-ui, sans-serif;
+  font-size: 16px;
+  background: #F4F5F7;
+  color: #2D2D2D;
+  font-variant-numeric: tabular-nums;
+}
+
+input::placeholder, textarea::placeholder { color: #686868; }
+
+/* Focus clavier bien visible (ordinateur). */
+:focus-visible { outline: 3px solid #2452C4; outline-offset: 2px; }
+
+@media print {
+  html { background: #FFFFFF; }
+}

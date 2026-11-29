@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Avis du radiologue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} textarea::placeholder{color:#686868}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="examen" etape="5" titre="Avis du radiologue" sous-titre="Examen 254221 · urgence AVC · avis après coup" retour="Cloture.dc.html" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <section style="flex: 1 1 0; min-width: 0; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 32px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 20px">
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 700">Votre avis sur cet examen</h1>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">ALERTE QUI DEMANDE VOTRE AVIS</span>
+        <div style="padding: 16px; border-radius: 16px; background: #FFFAEB; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #B54708">▲ ATTENTION</span>
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600">Fonction rénale non évaluée</span>
+          <span style="font-size: 14px; line-height: 20px; color: #5A5A5A">Règle : Créatinine non disponible · Source : §8.1, §9.4</span>
+        </div>
+        <span style="font-size: 13px; line-height: 18px; color: #686868">Injecté : 40 mL à 5 mL/s à 09:58 (Produit à 370 mgI/mL). Si ces valeurs changent, un nouvel avis sera demandé.</span>
+      </div>
+
+      <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px">
+        <legend style="padding: 0; margin-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">DÉCISION</legend>
+        <div style="display: flex; gap: 16px">
+          <button type="button" aria-pressed="true" style="flex: 1 1 0; height: 80px; border-radius: 24px; border: 2px solid #067647; background: #ECFDF3; color: #067647; font-family: inherit; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Accord
+          </button>
+          <button type="button" aria-pressed="false" style="flex: 1 1 0; height: 80px; border-radius: 24px; border: 1.5px solid #E6E8EC; background: #FFFFFF; color: #2D2D2D; font-family: inherit; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>Refus
+          </button>
+        </div>
+      </fieldset>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="comm" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">COMMENTAIRE (FACULTATIF)</label>
+        <textarea id="comm" rows="3" placeholder="Votre commentaire" style="box-sizing: border-box; padding: 14px 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 16px; line-height: 24px; color: #2D2D2D; resize: none"></textarea>
+      </div>
+    </section>
+
+    <aside style="flex: none; width: 420px; box-sizing: border-box; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; align-items: center; gap: 14px">
+      <h2 style="margin: 0; align-self: stretch; font-size: 18px; line-height: 26px; font-weight: 600">Signer avec votre PIN</h2>
+      <button type="button" aria-pressed="true" style="align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; border: 2px solid #326BF1; background: #EAF0FE; font-family: inherit; color: #2D2D2D; text-align: left">
+        <span style="flex: none; width: 44px; height: 44px; border-radius: 22px; background: #326BF1; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 24px; font-weight: 600">Radiologue Démo</span><span style="font-size: 13px; line-height: 18px; color: #686868">Radiologue</span></span>
+      </button>
+      <div aria-label="2 chiffres saisis" style="height: 28px; display: flex; align-items: center; gap: 14px">
+        <span style="width: 16px; height: 16px; border-radius: 8px; background: #2D2D2D"></span>
+        <span style="width: 16px; height: 16px; border-radius: 8px; background: #2D2D2D"></span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 320px">
+        <sc-for list="{{ touches }}" as="t" hint-placeholder-count="12">
+          <button type="button" aria-label="{{ t.aria }}" style="{{ t.style }}">{{ t.c }}</button>
+        </sc-for>
+      </div>
+      <div style="flex-grow: 1"></div>
+      <button type="button" style="align-self: stretch; height: 80px; border-radius: 999px; border: none; background: #326BF1; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600; opacity: 0.4">Enregistrer l’avis</button>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const base = 'height: 64px; border-radius: 16px; border: none; font-family: inherit; font-size: 26px; font-weight: 700; color: #2D2D2D; ';
+const touches = ['1','2','3','4','5','6','7','8','9','','0','⌫'].map((c) => ({
+c, aria: c === '⌫' ? 'Effacer' : (c || 'vide'),
+style: base + (c === '' ? 'background: transparent; visibility: hidden' : c === '⌫' ? 'background: #FFFFFF; font-size: 22px; color: #686868' : 'background: #EEEFF1')
+}));
+return { touches };
+}
+}
+</script>
+</body>
+</html>

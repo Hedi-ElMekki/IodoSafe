@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paramètres du référent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="app" actif="parametres" utilisateur="Référent Démo" role="Référent" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <nav aria-label="Rubriques" style="flex: none; width: 240px; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 16px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 4px">
+      <sc-for list="{{ rubriques }}" as="r" hint-placeholder-count="12">
+        <a href="#rubrique" aria-current="{{ r.courant }}" style="{{ r.style }}"><span>{{ r.nom }}</span><span style="{{ r.badgeStyle }}">{{ r.badge }}</span></a>
+      </sc-for>
+    </nav>
+
+    <section style="flex: 1 1 0; min-width: 0; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 28px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+        <div style="flex-grow: 1; display: flex; flex-direction: column">
+          <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 700">Configuration 1.0.0</h1>
+          <span style="font-size: 14px; line-height: 20px; color: #686868">du 2026-11-10 · Configuration initiale (récapitulatif de la phase 1)</span>
+        </div>
+        <button type="button" style="height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #2D2D2D">Importer</button>
+        <button type="button" style="height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; color: #2D2D2D">Exporter</button>
+        <button type="button" style="height: 48px; padding: 0 20px; border-radius: 999px; border: none; background: #326BF1; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600">Créer la version 1.0.1</button>
+      </div>
+
+      <div role="note" style="display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 16px; background: #FEF3F2; font-size: 15px; line-height: 22px">
+        <svg aria-hidden="true" style="flex: none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+        <span><strong style="font-weight: 600; color: #B42318">NON VALIDÉE PAR LE SERVICE.</strong> Prototype pédagogique : ne pas utiliser sur patient.</span>
+      </div>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <span style="padding: 6px 14px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 14px; line-height: 20px; font-weight: 600">24 tirées du document source</span>
+        <span style="padding: 6px 14px; border-radius: 999px; background: #EAF0FE; color: #2452C4; font-size: 14px; line-height: 20px; font-weight: 600">7 de démonstration</span>
+        <span style="padding: 6px 14px; border-radius: 999px; background: #FFFAEB; color: #B54708; font-size: 14px; line-height: 20px; font-weight: 600">12 à valider</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 6px; font-size: 22px; line-height: 30px; font-weight: 600">Protocole AVC</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px">
+          <thead>
+            <tr style="text-align: left; color: #686868; font-size: 13px; line-height: 18px"><th style="padding: 8px 10px 8px 0; font-weight: 600">PARAMÈTRE</th><th style="padding: 8px 10px; font-weight: 600">VALEUR</th><th style="padding: 8px 10px; font-weight: 600">STATUT</th><th style="padding: 8px 10px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Action</span></th></tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ params }}" as="p" hint-placeholder-count="10">
+              <tr style="border-top: 1px solid #E6E8EC; height: 56px">
+                <td style="padding: 6px 10px 6px 0; font-weight: 500">{{ p.nom }}</td>
+                <td style="padding: 6px 10px; font-weight: 600">{{ p.valeur }}</td>
+                <td style="padding: 6px 10px"><span style="{{ p.chip }}">{{ p.statut }}</span></td>
+                <td style="padding: 6px 0; text-align: right"><button type="button" style="height: 44px; padding: 0 14px; border-radius: 999px; border: none; background: transparent; color: #326BF1; font-family: inherit; font-size: 14px; font-weight: 600">Modifier</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const rub = [['Patient', 2], ['Produits', 1], ['Dose', 2], ['Protocole AVC', 0], ['Cathéter', 2], ['eDFG', 1], ['Créatinine', 2], ['Fonction rénale', 0], ['Metformine', 0], ['Délais entre injections', 0], ['Application', 2], ['Comptes', 0]];
+const rubriques = rub.map(([nom, n]) => {
+const cur = nom === 'Protocole AVC';
+return {
+nom, courant: cur ? 'page' : 'false', badge: n ? String(n) : '',
+style: 'min-height: 48px; padding: 0 12px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; text-decoration: none; ' + (cur ? 'background: #326BF1; color: #FFFFFF' : 'color: #2D2D2D'),
+badgeStyle: n ? 'min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 12px; background: #FFFAEB; color: #B54708' : 'display: none'
+};
+});
+const ch = (bg, fg) => 'display: inline-flex; padding: 4px 12px; border-radius: 999px; font-size: 13px; line-height: 18px; font-weight: 600; background: ' + bg + '; color: ' + fg;
+const ST = { source: ['Source', ch('#ECFDF3', '#067647')], demo: ['Démo', ch('#EAF0FE', '#2452C4')] };
+const params = [
+['Concentration du produit', '350 – 370 mgI/mL', 'source'],
+['Volume', '35 – 50 mL', 'source'],
+['Débit', '4 – 6 mL/s', 'demo'],
+['Débit proposé', '5 mL/s', 'demo'],
+['Rinçage au sérum', '20 – 50 mL', 'source'],
+['Rinçage proposé', '40 mL', 'demo'],
+['Délai d’acquisition', '5 – 8 s', 'source'],
+['Délai proposé', '6 s', 'demo'],
+['Durée d’acquisition', '40 – 70 s', 'source'],
+['Tension', '80 kV', 'source']
+].map(([nom, valeur, s]) => ({ nom, valeur, statut: ST[s][0], chip: ST[s][1] }));
+return { rubriques, params };
+}
+}
+</script>
+</body>
+</html>

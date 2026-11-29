@@ -1,0 +1,20 @@
+{
+  "_note": "Patient FICTIF pour démontrer la traçabilité (partie 4). Ce ne sont pas des valeurs cliniques de référence.",
+  "mode": "urgence",
+  "maintenant": "",
+  "patient": { "ageAns": 67, "poidsKg": 74, "tailleCm": null, "sexe": "F" },
+  "creatinine": { "valeur": null, "dateDosage": null, "patientAigu": false, "confirmeeMalgreInvraisemblance": false },
+  "voie": "veineuse",
+  "antecedents": {
+    "reactionContraste": false, "asthme": false, "maladieCardiaqueSevere": false, "autresAllergies": false, "thyroide": false,
+    "insuffisanceCardiaque": false, "pathologieRenaleHtaDiabete": true, "insuffisanceRenaleAigue": false, "dialyse": false,
+    "metformine": false, "grossessePossible": false, "anticoagulation": true
+  },
+  "dernierContraste": null,
+  "produitId": "p370",
+  "calibre": "18G",
+  "sitePonction": "pli_du_coude",
+  "veinesFragiles": false,
+  "choix": null,
+  "injecte": null
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Validation de la préparation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} a{color:#326BF1} a:hover{color:#2452C4}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="examen" etape="3" retour="Verification.dc.html" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <section style="flex: 1 1 0; min-width: 0; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 32px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 24px">
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 700">Valider la préparation</h1>
+
+      <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px">
+        <legend style="padding: 0; margin-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">DOSE RETENUE</legend>
+        <div style="display: flex; gap: 16px">
+          <button type="button" aria-pressed="true" style="flex: 1 1 0; text-align: left; padding: 24px; border-radius: 24px; border: none; background: #326BF1; color: #FFFFFF; font-family: inherit; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+            <span style="font-size: 22px; line-height: 30px; font-weight: 600">Garder la proposition</span>
+            <span style="font-size: 16px; line-height: 24px">40 mL à 5 mL/s · 14,8 gI</span>
+          </button>
+          <button type="button" aria-pressed="false" style="flex: 1 1 0; text-align: left; padding: 24px; border-radius: 24px; border: 1.5px solid #E6E8EC; background: #FFFFFF; color: #2D2D2D; font-family: inherit; display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+            <span style="font-size: 22px; line-height: 30px; font-weight: 600">Modifier volume ou débit</span>
+            <span style="font-size: 16px; line-height: 24px; color: #686868">L’écart avec la proposition sera tracé sur la fiche.</span>
+          </button>
+        </div>
+      </fieldset>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">À PRÉPARER</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{ preparer }}" as="p" hint-placeholder-count="4">
+            <div style="padding: 16px; border-radius: 16px; background: #F4F5F7; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 13px; line-height: 18px; font-weight: 500; color: #686868">{{ p.label }}</span>
+              <span style="font-size: 18px; line-height: 26px; font-weight: 600">{{ p.valeur }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex: none; width: 420px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">Qui valide ?</h2>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <span style="flex: none; width: 40px; height: 40px; border-radius: 20px; background: #ECFDF3; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <div style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 24px; font-weight: 600">Manipulateur Démo</span><span style="font-size: 13px; line-height: 18px; color: #686868">Vous validez la préparation</span></div>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center">
+          <span style="flex: none; width: 40px; height: 40px; border-radius: 20px; background: #EEEFF1; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A5A5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span>
+          <div style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 24px; font-weight: 600">Radiologue</span><span style="font-size: 13px; line-height: 18px; color: #686868">Avis après coup (urgence) — ne bloque pas</span></div>
+        </div>
+      </section>
+
+      <a href="Verification.dc.html" style="display: flex; gap: 12px; align-items: center; padding: 16px 20px; border-radius: 24px; background: #FFFAEB; color: #2D2D2D; text-decoration: none; font-size: 15px; line-height: 22px">
+        <svg aria-hidden="true" style="flex: none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+        <span><strong style="font-weight: 600; color: #B54708">2 ATTENTION · 1 INFO</strong> — revoir les alertes</span>
+      </a>
+
+      <div style="flex-grow: 1"></div>
+      <a href="Injection.dc.html" style="flex: none; height: 80px; border-radius: 999px; background: #326BF1; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; text-decoration: none">Valider la préparation</a>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const preparer = [
+{ label: 'Produit à 370 mgI/mL', valeur: '40 mL' },
+{ label: 'Débit de l’injecteur', valeur: '5 mL/s' },
+{ label: 'Rinçage au sérum, même débit', valeur: '40 mL' },
+{ label: 'Délai d’acquisition', valeur: '6 s' }
+];
+return { preparer };
+}
+}
+</script>
+</body>
+</html>

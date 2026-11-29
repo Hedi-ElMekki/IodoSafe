@@ -1,0 +1,368 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "date": "2026-11-10",
+    "auteur": "Configuration initiale (récapitulatif de la phase 1)",
+    "commentaire": "NON VALIDÉE PAR LE SERVICE. Prototype pédagogique : ne pas utiliser sur patient."
+  },
+  "patient": {
+    "ageAdulteAns": {
+      "valeur": 18,
+      "unite": "ans",
+      "statut": "a_valider",
+      "origine": "Choix phase 1 (Q20) : limite de validation de CKD-EPI ; le document ne donne pas d'âge"
+    },
+    "poidsValideKg": {
+      "valeur": null,
+      "unite": "kg",
+      "statut": "a_valider",
+      "origine": "§10.3 prévoit l'alerte « poids hors plage » sans donner de plage (récapitulatif, point 3)"
+    }
+  },
+  "produits": {
+    "valeur": [
+      {
+        "id": "p350",
+        "nom": "Produit à 350 mgI/mL",
+        "concentrationMgIParMl": 350
+      },
+      {
+        "id": "p370",
+        "nom": "Produit à 370 mgI/mL",
+        "concentrationMgIParMl": 370
+      }
+    ],
+    "unite": "mgI/mL",
+    "statut": "a_valider",
+    "origine": "§7.2 (350 à 370 mgI/mL) ; choix phase 1 (Q10) : les deux, sans défaut. Noms commerciaux à fournir"
+  },
+  "dose": {
+    "grilleAdulte": {
+      "valeur": [
+        {
+          "jusquaKg": 50,
+          "borneIncluse": false,
+          "doseGI": 12.95
+        },
+        {
+          "jusquaKg": 90,
+          "borneIncluse": true,
+          "doseGI": 14.8
+        },
+        {
+          "jusquaKg": null,
+          "borneIncluse": false,
+          "doseGI": 18.5
+        }
+      ],
+      "unite": "gI",
+      "statut": "demo",
+      "origine": "§7.3 « exemple illustratif » (35 / 40 / 50 mL) converti à 370 mgI/mL ; bornes choisies en phase 1 (Q13, Q14)"
+    },
+    "pediatrieMgIParKg": {
+      "valeur": 370,
+      "unite": "mgI/kg",
+      "statut": "demo",
+      "origine": "§7.3 (1 à 2 mL/kg) : 1 mL/kg à 370 mgI/mL, choix phase 1 (Q16)"
+    },
+    "pediatrieFourchetteMlParKg": {
+      "valeur": {
+        "min": 1,
+        "max": 2
+      },
+      "unite": "mL/kg",
+      "statut": "source",
+      "origine": "§7.3 « valeurs publiées de l'ordre de 1 à 2 mL/kg » ; décision après la partie 1 : information si la dose en sort"
+    },
+    "plafondPediatriqueGI": {
+      "valeur": 14.8,
+      "unite": "gI",
+      "statut": "demo",
+      "origine": "§7.3 « plafond égal au volume adulte » : 40 mL (§7.2, §9.4) à 370 mgI/mL (calcul du §7.2 et §9.4 ; l'exemple du §7.2 est à 350), choix phase 1 (Q17)"
+    },
+    "toleranceEcartPct": {
+      "valeur": 0,
+      "unite": "%",
+      "statut": "a_valider",
+      "origine": "§10.4 « puis par le radiologue en cas d'écart », sans seuil ; choix phase 1 (Q22) : 0 %"
+    },
+    "reductionRisqueRenalPct": {
+      "valeur": null,
+      "unite": "%",
+      "statut": "a_valider",
+      "origine": "§10.3 « dose minimale » sans valeur ; choix phase 1 (Q26) : consigne seule tant que vide"
+    }
+  },
+  "protocoleAvc": {
+    "concentrationMgIParMl": {
+      "valeur": {
+        "min": 350,
+        "max": 370
+      },
+      "unite": "mgI/mL",
+      "statut": "source",
+      "origine": "§7.2, fourchette courante"
+    },
+    "volumeMl": {
+      "valeur": {
+        "min": 35,
+        "max": 50
+      },
+      "unite": "mL",
+      "statut": "source",
+      "origine": "§7.2, fourchette courante",
+      "note": "La borne haute sert aussi de plafond de volume adulte : alerte sans blocage, écart à valider (décision après la partie 1)"
+    },
+    "debitMlS": {
+      "valeur": {
+        "min": 4,
+        "max": 6
+      },
+      "unite": "mL/s",
+      "statut": "demo",
+      "origine": "§7.2, fourchette courante ; classée « démo » au récapitulatif de la phase 1 (point 2)"
+    },
+    "debitProposeMlS": {
+      "valeur": 5,
+      "unite": "mL/s",
+      "statut": "demo",
+      "origine": "§7.2 et §9.4, exemple de protocole (illustratif)"
+    },
+    "serumMl": {
+      "valeur": {
+        "min": 20,
+        "max": 50
+      },
+      "unite": "mL",
+      "statut": "source",
+      "origine": "§7.2, fourchette courante (même débit que le contraste)"
+    },
+    "serumProposeMl": {
+      "valeur": 40,
+      "unite": "mL",
+      "statut": "demo",
+      "origine": "§7.2 et §9.4, exemple de protocole (illustratif)"
+    },
+    "delaiAcquisitionS": {
+      "valeur": {
+        "min": 5,
+        "max": 8
+      },
+      "unite": "s",
+      "statut": "source",
+      "origine": "§7.2, fourchette courante (6 à 7 s recommandé)"
+    },
+    "delaiProposeS": {
+      "valeur": 6,
+      "unite": "s",
+      "statut": "demo",
+      "origine": "§7.2 et §9.4, exemple de protocole (illustratif)"
+    },
+    "dureeAcquisitionS": {
+      "valeur": {
+        "min": 40,
+        "max": 70
+      },
+      "unite": "s",
+      "statut": "source",
+      "origine": "§7.2, fourchette courante"
+    },
+    "tensionKv": {
+      "valeur": 80,
+      "unite": "kV",
+      "statut": "source",
+      "origine": "§7.2, tension pour la perfusion cérébrale adulte"
+    }
+  },
+  "catheter": {
+    "debitMaxMlSParCalibre": {
+      "valeur": {
+        "18G": null,
+        "20G": null
+      },
+      "unite": "mL/s",
+      "statut": "a_valider",
+      "origine": "§7.1 (18 à 20 G) ; aucun débit maximal dans le document, choix phase 1 (Q15) : notice du fabricant"
+    },
+    "debitMaxVeinesFragilesMlS": {
+      "valeur": null,
+      "unite": "mL/s",
+      "statut": "a_valider",
+      "origine": "§10.3 « débit réduit » sans valeur ; choix phase 1 (Q26)"
+    }
+  },
+  "egfr": {
+    "formuleAdulte": {
+      "valeur": "2009",
+      "unite": "",
+      "statut": "a_valider",
+      "origine": "§8.1 « CKD-EPI » sans version ; choix phase 1 (Q18) : 2009 par défaut, à aligner sur le laboratoire du CHU"
+    },
+    "ckdEpi2009": {
+      "valeur": {
+        "libelle": "CKD-EPI 2009 (coefficient ethnique non appliqué)",
+        "constante": 141,
+        "kappaFemme": 0.7,
+        "kappaHomme": 0.9,
+        "alphaFemme": -0.329,
+        "alphaHomme": -0.411,
+        "exposantMax": -1.209,
+        "baseAge": 0.993,
+        "facteurFemme": 1.018
+      },
+      "unite": "mL/min/1,73 m²",
+      "statut": "source",
+      "origine": "Levey AS et al. Ann Intern Med 2009;150:604-612"
+    },
+    "ckdEpi2021": {
+      "valeur": {
+        "libelle": "CKD-EPI 2021 (sans coefficient ethnique)",
+        "constante": 142,
+        "kappaFemme": 0.7,
+        "kappaHomme": 0.9,
+        "alphaFemme": -0.241,
+        "alphaHomme": -0.302,
+        "exposantMax": -1.2,
+        "baseAge": 0.9938,
+        "facteurFemme": 1.012
+      },
+      "unite": "mL/min/1,73 m²",
+      "statut": "source",
+      "origine": "Inker LA et al. N Engl J Med 2021;385:1737-1749"
+    },
+    "schwartzConstante": {
+      "valeur": 0.413,
+      "unite": "mL/min/1,73 m² par (cm / mg/dL)",
+      "statut": "source",
+      "origine": "Schwartz GJ et al. J Am Soc Nephrol 2009;20:629-637 (Schwartz révisée, « bedside »)"
+    },
+    "schwartzAgeValideAns": {
+      "valeur": {
+        "min": 1,
+        "max": 16
+      },
+      "unite": "ans",
+      "statut": "source",
+      "origine": "Population de validation de Schwartz 2009 (cohorte CKiD) ; choix phase 1 (Q20, Q21) : information hors de cette plage",
+      "note": "Comparaison : validé si min ≤ âge < max (choix phase 1, Q20 : information à 16 et 17 ans)"
+    },
+    "decimalesAffichage": {
+      "valeur": 1,
+      "unite": "décimale",
+      "statut": "source",
+      "origine": "Choix phase 1 (Q23) : comparaison aux seuils sur la valeur affichée"
+    }
+  },
+  "creatinine": {
+    "uniteLaboratoire": {
+      "valeur": "umol_L",
+      "unite": "",
+      "statut": "a_valider",
+      "origine": "Choix phase 1 (Q19) : une seule unité, celle du laboratoire du CHU"
+    },
+    "umolLParMgDl": {
+      "valeur": 88.4,
+      "unite": "µmol/L par mg/dL",
+      "statut": "source",
+      "origine": "Masse molaire de la créatinine 113,12 g/mol (facteur KDIGO 88,4)"
+    },
+    "mgLParMgDl": {
+      "valeur": 10,
+      "unite": "mg/L par mg/dL",
+      "statut": "source",
+      "origine": "Conversion d'unités (1 dL = 0,1 L)"
+    },
+    "plageVraisemblableMgDl": {
+      "valeur": null,
+      "unite": "mg/dL",
+      "statut": "a_valider",
+      "origine": "Choix phase 1 (Q19) : bornes du contrôle de vraisemblance à fixer par le service",
+      "note": "Exprimée en mg/dL quelle que soit l'unité du laboratoire, pour rester juste si l'unité change"
+    },
+    "validitePatientStableMois": {
+      "valeur": 3,
+      "unite": "mois",
+      "statut": "source",
+      "origine": "§8.1 (fiche SFR-CIRTACI)",
+      "note": "Mois calendaires"
+    },
+    "validitePatientAiguJours": {
+      "valeur": 7,
+      "unite": "jours",
+      "statut": "source",
+      "origine": "§8.1 (fiche SFR-CIRTACI) : patient hospitalisé ou pathologie aiguë"
+    }
+  },
+  "renal": {
+    "seuilVeineuxOuSecondPassage": {
+      "valeur": 30,
+      "unite": "mL/min/1,73 m²",
+      "statut": "source",
+      "origine": "§8.1 (fiche SFR-CIRTACI)"
+    },
+    "seuilArterielPremierPassage": {
+      "valeur": 45,
+      "unite": "mL/min/1,73 m²",
+      "statut": "source",
+      "origine": "§8.1 (fiche SFR-CIRTACI)"
+    },
+    "seuilInclus": {
+      "valeur": false,
+      "unite": "",
+      "statut": "source",
+      "origine": "§8.1 « inférieur à 30 » lu strictement ; choix phase 1 (Q23)",
+      "note": "S'applique à tous les seuils d'eDFG (30, 45 et 15)"
+    },
+    "hydratationMlParKg": {
+      "valeur": {
+        "min": 7,
+        "max": 15
+      },
+      "unite": "mL/kg",
+      "statut": "source",
+      "origine": "§8.1 : NaCl 0,9 % ou bicarbonate 1,4 %, avant, pendant et après"
+    },
+    "seuilAdapterHydratation": {
+      "valeur": 15,
+      "unite": "mL/min/1,73 m²",
+      "statut": "source",
+      "origine": "§8.1 et §10.3 : DFG inférieur à 15 → adapter l'hydratation"
+    }
+  },
+  "metformine": {
+    "dureeArretHeures": {
+      "valeur": 48,
+      "unite": "h",
+      "statut": "source",
+      "origine": "§8.2 : arrêt le jour de l'examen pendant 48 h, dans les trois cas listés"
+    }
+  },
+  "delaiEntreInjections": {
+    "normalHeures": {
+      "valeur": 4,
+      "unite": "h",
+      "statut": "source",
+      "origine": "§8.1 et §10.3 : eDFG au-dessus du seuil"
+    },
+    "risqueRenalHeures": {
+      "valeur": 48,
+      "unite": "h",
+      "statut": "source",
+      "origine": "§8.1 et §10.3 : eDFG sous le seuil ou dialyse"
+    }
+  },
+  "application": {
+    "rappelSauvegardeJours": {
+      "valeur": 7,
+      "unite": "jours",
+      "statut": "a_valider",
+      "origine": "Choix phase 1 (Q28)"
+    },
+    "conservationJours": {
+      "valeur": null,
+      "unite": "jours",
+      "statut": "a_valider",
+      "origine": "Choix phase 1 (Q29) : à fixer avec le DPO"
+    }
+  }
+}

@@ -1,0 +1,650 @@
+{
+ "egfr": [
+  {
+   "sexe": "M",
+   "age": 70,
+   "creatinine_umol": 200,
+   "ckd2009": 28.2918420555,
+   "affiche2009": 28.3,
+   "risque2009": true,
+   "ckd2021": 30.3959378325,
+   "affiche2021": 30.4,
+   "risque2021": false
+  },
+  {
+   "sexe": "M",
+   "age": 60,
+   "creatinine_umol": 100,
+   "ckd2009": 70.1639458466,
+   "affiche2009": 70.2,
+   "risque2009": false,
+   "ckd2021": 74.312456595,
+   "affiche2021": 74.3,
+   "risque2021": false
+  },
+  {
+   "sexe": "F",
+   "age": 75,
+   "creatinine_umol": 150,
+   "ckd2009": 29.0569826711,
+   "affiche2009": 29.1,
+   "risque2009": true,
+   "ckd2021": 31.149002441,
+   "affiche2021": 31.1,
+   "risque2021": false
+  },
+  {
+   "sexe": "F",
+   "age": 30,
+   "creatinine_umol": 50,
+   "ckd2009": 124.7105700677,
+   "affiche2009": 124.7,
+   "risque2009": false,
+   "ckd2021": 125.5308534946,
+   "affiche2021": 125.5,
+   "risque2021": false
+  },
+  {
+   "sexe": "M",
+   "age": 18,
+   "creatinine_umol": 80,
+   "ckd2009": 123.4268864317,
+   "affiche2009": 123.4,
+   "risque2009": false,
+   "ckd2021": 126.1234821517,
+   "affiche2021": 126.1,
+   "risque2021": false
+  },
+  {
+   "sexe": "M",
+   "age": 45,
+   "creatinine_umol": 79.56,
+   "ckd2009": 102.7863146529,
+   "affiche2009": 102.8,
+   "risque2009": false,
+   "ckd2021": 107.3354058633,
+   "affiche2021": 107.3,
+   "risque2021": false
+  },
+  {
+   "sexe": "F",
+   "age": 45,
+   "creatinine_umol": 61.88,
+   "ckd2009": 104.6364683167,
+   "affiche2009": 104.6,
+   "risque2009": false,
+   "ckd2021": 108.6234307336,
+   "affiche2021": 108.6,
+   "risque2021": false
+  },
+  {
+   "sexe": "F",
+   "age": 88,
+   "creatinine_umol": 400,
+   "ckd2009": 8.1020430695,
+   "affiche2009": 8.1,
+   "risque2009": true,
+   "ckd2021": 8.8545922183,
+   "affiche2021": 8.9,
+   "risque2021": true
+  },
+  {
+   "sexe": "M",
+   "age": 50,
+   "creatinine_umol": 88.4,
+   "ckd2009": 87.3696772374,
+   "affiche2009": 87.4,
+   "risque2009": false,
+   "ckd2021": 91.6914786098,
+   "affiche2021": 91.7,
+   "risque2021": false
+  },
+  {
+   "sexe": "F",
+   "age": 60,
+   "creatinine_umol": 106.08,
+   "ckd2009": 49.0812036065,
+   "affiche2009": 49.1,
+   "risque2009": false,
+   "ckd2021": 51.8213299058,
+   "affiche2021": 51.8,
+   "risque2021": false
+  },
+  {
+   "sexe": "M",
+   "age": 80,
+   "creatinine_umol": 190,
+   "ckd2009": 28.0598839826,
+   "affiche2009": 28.1,
+   "risque2009": true,
+   "ckd2021": 30.3764589164,
+   "affiche2021": 30.4,
+   "risque2021": false
+  }
+ ],
+ "schwartz": [
+  {
+   "age": 10,
+   "taille": 140,
+   "creatinine_umol": 50,
+   "dfg": 102.22576,
+   "affiche": 102.2,
+   "hors_validation": false
+  },
+  {
+   "age": 5,
+   "taille": 110,
+   "creatinine_umol": 30,
+   "dfg": 133.8670666667,
+   "affiche": 133.9,
+   "hors_validation": false
+  },
+  {
+   "age": 14,
+   "taille": 160,
+   "creatinine_umol": 70,
+   "dfg": 83.4496,
+   "affiche": 83.4,
+   "hors_validation": false
+  },
+  {
+   "age": 0.5,
+   "taille": 65,
+   "creatinine_umol": 25,
+   "dfg": 94.92392,
+   "affiche": 94.9,
+   "hors_validation": true
+  },
+  {
+   "age": 16,
+   "taille": 170,
+   "creatinine_umol": 80,
+   "dfg": 77.58205,
+   "affiche": 77.6,
+   "hors_validation": true
+  },
+  {
+   "age": 1,
+   "taille": 75,
+   "creatinine_umol": 20,
+   "dfg": 136.9095,
+   "affiche": 136.9,
+   "hors_validation": false
+  }
+ ],
+ "conversion": [
+  {
+   "valeur": 106,
+   "unite": "umol_L",
+   "mgdl": 1.1990950226
+  },
+  {
+   "valeur": 12,
+   "unite": "mg_L",
+   "mgdl": 1.2
+  },
+  {
+   "valeur": 1.2,
+   "unite": "mg_dL",
+   "mgdl": 1.2
+  },
+  {
+   "valeur": 884,
+   "unite": "umol_L",
+   "mgdl": 10.0
+  }
+ ],
+ "dose_adulte": [
+  {
+   "poids": 45,
+   "conc": 350,
+   "tranche": 1,
+   "dose_gi": 12.95,
+   "volume_ml": 37.0,
+   "dose_proposee_gi": 12.95,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 45,
+   "conc": 370,
+   "tranche": 1,
+   "dose_gi": 12.95,
+   "volume_ml": 35.0,
+   "dose_proposee_gi": 12.95,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 49.9,
+   "conc": 350,
+   "tranche": 1,
+   "dose_gi": 12.95,
+   "volume_ml": 37.0,
+   "dose_proposee_gi": 12.95,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 49.9,
+   "conc": 370,
+   "tranche": 1,
+   "dose_gi": 12.95,
+   "volume_ml": 35.0,
+   "dose_proposee_gi": 12.95,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 50,
+   "conc": 350,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 42.3,
+   "dose_proposee_gi": 14.805,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 50,
+   "conc": 370,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 70,
+   "conc": 350,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 42.3,
+   "dose_proposee_gi": 14.805,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 70,
+   "conc": 370,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 90,
+   "conc": 350,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 42.3,
+   "dose_proposee_gi": 14.805,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 90,
+   "conc": 370,
+   "tranche": 2,
+   "dose_gi": 14.8,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 90.1,
+   "conc": 350,
+   "tranche": 3,
+   "dose_gi": 18.5,
+   "volume_ml": 52.9,
+   "dose_proposee_gi": 18.515,
+   "position_volume": "au_dessus"
+  },
+  {
+   "poids": 90.1,
+   "conc": 370,
+   "tranche": 3,
+   "dose_gi": 18.5,
+   "volume_ml": 50.0,
+   "dose_proposee_gi": 18.5,
+   "position_volume": "dans"
+  },
+  {
+   "poids": 120,
+   "conc": 350,
+   "tranche": 3,
+   "dose_gi": 18.5,
+   "volume_ml": 52.9,
+   "dose_proposee_gi": 18.515,
+   "position_volume": "au_dessus"
+  },
+  {
+   "poids": 120,
+   "conc": 370,
+   "tranche": 3,
+   "dose_gi": 18.5,
+   "volume_ml": 50.0,
+   "dose_proposee_gi": 18.5,
+   "position_volume": "dans"
+  }
+ ],
+ "dose_enfant": [
+  {
+   "age": 4,
+   "poids": 10,
+   "conc": 350,
+   "dose_gi": 3.7,
+   "plafonne": false,
+   "volume_ml": 10.6,
+   "dose_proposee_gi": 3.71,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 4,
+   "poids": 10,
+   "conc": 370,
+   "dose_gi": 3.7,
+   "plafonne": false,
+   "volume_ml": 10.0,
+   "dose_proposee_gi": 3.7,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 10,
+   "poids": 30,
+   "conc": 350,
+   "dose_gi": 11.1,
+   "plafonne": false,
+   "volume_ml": 31.7,
+   "dose_proposee_gi": 11.095,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 10,
+   "poids": 30,
+   "conc": 370,
+   "dose_gi": 11.1,
+   "plafonne": false,
+   "volume_ml": 30.0,
+   "dose_proposee_gi": 11.1,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 12,
+   "poids": 39.9,
+   "conc": 350,
+   "dose_gi": 14.763,
+   "plafonne": false,
+   "volume_ml": 42.2,
+   "dose_proposee_gi": 14.77,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 12,
+   "poids": 39.9,
+   "conc": 370,
+   "dose_gi": 14.763,
+   "plafonne": false,
+   "volume_ml": 39.9,
+   "dose_proposee_gi": 14.763,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 12,
+   "poids": 40,
+   "conc": 350,
+   "dose_gi": 14.8,
+   "plafonne": false,
+   "volume_ml": 42.2,
+   "dose_proposee_gi": 14.77,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 12,
+   "poids": 40,
+   "conc": 370,
+   "dose_gi": 14.8,
+   "plafonne": false,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 15,
+   "poids": 45,
+   "conc": 350,
+   "dose_gi": 14.8,
+   "plafonne": true,
+   "volume_ml": 42.2,
+   "dose_proposee_gi": 14.77,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 15,
+   "poids": 45,
+   "conc": 370,
+   "dose_gi": 14.8,
+   "plafonne": true,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 17,
+   "poids": 65,
+   "conc": 350,
+   "dose_gi": 14.8,
+   "plafonne": true,
+   "volume_ml": 42.2,
+   "dose_proposee_gi": 14.77,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 17,
+   "poids": 65,
+   "conc": 370,
+   "dose_gi": 14.8,
+   "plafonne": true,
+   "volume_ml": 40.0,
+   "dose_proposee_gi": 14.8,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 8,
+   "poids": 23.7,
+   "conc": 350,
+   "dose_gi": 8.769,
+   "plafonne": false,
+   "volume_ml": 25.1,
+   "dose_proposee_gi": 8.785,
+   "ml_par_kg": 1.0571428571,
+   "position_ml_kg": "dans"
+  },
+  {
+   "age": 8,
+   "poids": 23.7,
+   "conc": 370,
+   "dose_gi": 8.769,
+   "plafonne": false,
+   "volume_ml": 23.7,
+   "dose_proposee_gi": 8.769,
+   "ml_par_kg": 1.0,
+   "position_ml_kg": "dans"
+  }
+ ],
+ "injection": [
+  {
+   "volume": 40,
+   "calibre": null,
+   "fragiles": false,
+   "table": {},
+   "max_fragiles": null,
+   "debit": 5,
+   "limite": "protocole",
+   "duree_bolus": 8.0,
+   "serum": 40,
+   "duree_serum": 8.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 35,
+   "calibre": null,
+   "fragiles": false,
+   "table": {},
+   "max_fragiles": null,
+   "debit": 5,
+   "limite": "protocole",
+   "duree_bolus": 7.0,
+   "serum": 40,
+   "duree_serum": 8.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 52.9,
+   "calibre": "18G",
+   "fragiles": false,
+   "table": {},
+   "max_fragiles": null,
+   "debit": 5,
+   "limite": "protocole",
+   "duree_bolus": 10.58,
+   "serum": 40,
+   "duree_serum": 8.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 40,
+   "calibre": "18G",
+   "fragiles": false,
+   "table": {
+    "18G": 6,
+    "20G": 4
+   },
+   "max_fragiles": null,
+   "debit": 5,
+   "limite": "protocole",
+   "duree_bolus": 8.0,
+   "serum": 40,
+   "duree_serum": 8.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 40,
+   "calibre": "20G",
+   "fragiles": false,
+   "table": {
+    "18G": 6,
+    "20G": 4
+   },
+   "max_fragiles": null,
+   "debit": 4,
+   "limite": "catheter",
+   "duree_bolus": 10.0,
+   "serum": 40,
+   "duree_serum": 10.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 40,
+   "calibre": null,
+   "fragiles": true,
+   "table": {},
+   "max_fragiles": null,
+   "debit": 5,
+   "limite": "protocole",
+   "duree_bolus": 8.0,
+   "serum": 40,
+   "duree_serum": 8.0,
+   "delai": 6,
+   "position_debit": "dans"
+  },
+  {
+   "volume": 40,
+   "calibre": "18G",
+   "fragiles": true,
+   "table": {
+    "18G": 6,
+    "20G": 4
+   },
+   "max_fragiles": 3,
+   "debit": 3,
+   "limite": "veines_fragiles",
+   "duree_bolus": 13.3333333333,
+   "serum": 40,
+   "duree_serum": 13.3333333333,
+   "delai": 6,
+   "position_debit": "en_dessous"
+  }
+ ],
+ "hydratation": [
+  {
+   "poids": 70,
+   "dfg": null,
+   "min": 490,
+   "max": 1050,
+   "a_adapter": false
+  },
+  {
+   "poids": 55.5,
+   "dfg": 14.9,
+   "min": 388.5,
+   "max": 832.5,
+   "a_adapter": true
+  },
+  {
+   "poids": 120,
+   "dfg": 15.0,
+   "min": 840,
+   "max": 1800,
+   "a_adapter": false
+  }
+ ],
+ "ecart": [
+  {
+   "reference": 14.8,
+   "choisi": 16.65,
+   "ecart_pct": 12.5,
+   "depasse_0": true,
+   "depasse_10": true
+  },
+  {
+   "reference": 14.8,
+   "choisi": 14.8,
+   "ecart_pct": 0.0,
+   "depasse_0": false,
+   "depasse_10": false
+  },
+  {
+   "reference": 14.8,
+   "choisi": 14.06,
+   "ecart_pct": -5.0,
+   "depasse_0": true,
+   "depasse_10": false
+  },
+  {
+   "reference": 12.95,
+   "choisi": 12.95,
+   "ecart_pct": 0.0,
+   "depasse_0": false,
+   "depasse_10": false
+  },
+  {
+   "reference": 14.8,
+   "choisi": 14.06,
+   "ecart_pct": -5.0,
+   "depasse_0": true,
+   "depasse_10": false
+  }
+ ]
+}

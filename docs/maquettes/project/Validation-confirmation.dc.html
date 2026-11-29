@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Poursuivre malgré l’avis défavorable</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 1194px; height: 834px; overflow: hidden; background: #F4F5F7; font-family: Montserrat, sans-serif; color: #2D2D2D">
+  <dc-import name="Validation" format="tablette" hint-size="1194px,834px"></dc-import>
+  <div style="position: absolute; inset: 0; background: rgba(18,20,23,0.45); display: flex; align-items: center; justify-content: center">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="titre-conf" aria-describedby="texte-conf" style="width: 600px; box-sizing: border-box; background: #FFFFFF; border-radius: 24px; padding: 32px; box-shadow: 0 16px 48px rgba(18,20,23,0.25); display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; gap: 16px; align-items: center">
+        <span style="flex: none; width: 56px; height: 56px; border-radius: 28px; background: #FEF3F2; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D92D20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+        </span>
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #D92D20">AVIS DÉFAVORABLE</span>
+          <h2 id="titre-conf" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600">Le radiologue a refusé avant l’injection</h2>
+        </div>
+      </div>
+      <div id="texte-conf" style="display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 24px">
+        <p style="margin: 0">Radiologue Démo, à 09:44, sur l’alerte :</p>
+        <div style="padding: 14px 16px; border-radius: 16px; background: #F4F5F7; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-weight: 600">Fonction rénale non évaluée</span>
+          <span style="font-size: 14px; line-height: 20px; color: #686868">Règle : Créatinine non disponible · Source : §8.1, §9.4</span>
+          <span style="font-size: 14px; line-height: 20px">Commentaire : « Attendre la créatinine si possible. »</span>
+        </div>
+        <p style="margin: 0">Si vous poursuivez, la mention <strong style="font-weight: 600">« préparé malgré l’avis défavorable »</strong> sera inscrite dans le journal et sur la fiche, avec votre nom et l’heure.</p>
+      </div>
+      <div style="display: flex; gap: 12px">
+        <button type="button" style="flex: 1 1 0; height: 64px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; color: #2D2D2D; font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Revenir sans valider</button>
+        <button type="button" style="flex: 1 1 0; height: 64px; border-radius: 999px; border: none; background: #D92D20; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Poursuivre malgré l’avis</button>
+      </div>
+      <span style="font-size: 13px; line-height: 18px; color: #686868; text-align: center">Aucun bouton n’est présélectionné : il faut choisir.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

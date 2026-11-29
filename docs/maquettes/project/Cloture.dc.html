@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Clôture de l’examen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="examen" etape="5" retour="Injection.dc.html" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <div style="flex: 1 1 0; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 24px 28px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0 0 8px; font-size: 28px; line-height: 36px; font-weight: 700">Avant de clôturer</h1>
+        <sc-for list="{{ conditions }}" as="c" hint-placeholder-count="4">
+          <div style="display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid #E6E8EC">
+            <span style="{{ c.pastille }}">{{ c.signe }}</span>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; line-height: 24px; font-weight: 600">{{ c.titre }}</span>
+              <span style="font-size: 14px; line-height: 20px; color: #686868">{{ c.detail }}</span>
+            </div>
+            <span style="{{ c.etatStyle }}">{{ c.etat }}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 24px 28px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600">Journal</h2>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+          <sc-for list="{{ journal }}" as="j" hint-placeholder-count="4">
+            <li style="display: flex; gap: 16px; padding: 8px 0">
+              <span style="flex: none; width: 52px; font-size: 15px; line-height: 22px; font-weight: 600">{{ j.heure }}</span>
+              <span style="flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 5px; background: #326BF1"></span>
+              <span style="display: flex; flex-direction: column"><span style="font-size: 15px; line-height: 22px; font-weight: 500">{{ j.quoi }}</span><span style="font-size: 13px; line-height: 18px; color: #686868">{{ j.qui }}</span></span>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </div>
+
+    <aside style="flex: none; width: 400px; display: flex; flex-direction: column; gap: 12px">
+      <section style="background: #FFFFFF; border-radius: 24px; padding: 20px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0 0 4px; font-size: 18px; line-height: 26px; font-weight: 600">Actions</h2>
+        <a href="Avis-radiologue.dc.html" style="height: 56px; border-radius: 999px; border: 1.5px solid #E6E8EC; display: flex; align-items: center; justify-content: center; gap: 8px; color: #2D2D2D; text-decoration: none; font-size: 16px; font-weight: 600">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#326BF1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg>
+          Recueillir l’avis du radiologue
+        </a>
+        <a href="Fiche-injection.dc.html" style="height: 56px; border-radius: 999px; border: 1.5px solid #E6E8EC; display: flex; align-items: center; justify-content: center; gap: 8px; color: #2D2D2D; text-decoration: none; font-size: 16px; font-weight: 600">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#326BF1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>
+          Imprimer la fiche d’injection
+        </a>
+        <button type="button" style="height: 56px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; color: #2D2D2D; font-family: inherit; font-size: 16px; font-weight: 600">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><circle cx="12" cy="12" r="10"></circle></svg>
+          Signaler un incident
+        </button>
+      </section>
+      <div style="padding: 14px 16px; border-radius: 16px; background: #EEEFF1; font-size: 14px; line-height: 20px; display: flex; gap: 10px">
+        <svg aria-hidden="true" style="flex: none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A5A5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+        <span><strong style="font-weight: 600">Urgence :</strong> l’avis du radiologue peut être ajouté après la clôture. Seule une grossesse possible bloque la clôture tant qu’il manque (Q24).</span>
+      </div>
+      <div style="flex-grow: 1"></div>
+      <button type="button" style="height: 80px; border-radius: 999px; border: none; background: #326BF1; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600">Clôturer l’examen</button>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() {
+const pOk = 'flex: none; width: 32px; height: 32px; border-radius: 16px; background: #ECFDF3; color: #067647; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700';
+const pAtt = 'flex: none; width: 32px; height: 32px; border-radius: 16px; background: #FFFAEB; color: #B54708; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700';
+const eOk = 'flex: none; padding: 4px 12px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 13px; line-height: 18px; font-weight: 600';
+const eAtt = 'flex: none; padding: 4px 12px; border-radius: 999px; background: #FFFAEB; color: #B54708; font-size: 13px; line-height: 18px; font-weight: 600';
+const conditions = [
+{ titre: 'Préparation validée', detail: '40 mL à 5 mL/s · 09:47 · Manipulateur Démo', signe: '✓', pastille: pOk, etat: 'Fait', etatStyle: eOk },
+{ titre: 'Injection enregistrée', detail: '40 mL à 5 mL/s · 09:58 · lot 24A117', signe: '✓', pastille: pOk, etat: 'Fait', etatStyle: eOk },
+{ titre: 'Avis du radiologue', detail: 'Demandé après coup pour « Fonction rénale non évaluée »', signe: '!', pastille: pAtt, etat: 'En attente', etatStyle: eAtt },
+{ titre: 'Incidents', detail: 'Aucun incident signalé', signe: '✓', pastille: pOk, etat: 'Aucun', etatStyle: eOk }
+];
+const journal = [
+{ heure: '09:40', quoi: 'Création de l’examen (urgence AVC)', qui: 'Manipulateur Démo' },
+{ heure: '09:45', quoi: 'Saisie modifiée : poids, produit', qui: 'Manipulateur Démo' },
+{ heure: '09:47', quoi: 'Préparation validée : 40 mL à 5 mL/s', qui: 'Manipulateur Démo' },
+{ heure: '09:58', quoi: 'Injection : 40 mL à 5 mL/s, lot 24A117', qui: 'Manipulateur Démo · saisie à 10:01' }
+];
+return { conditions, journal };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Enregistrer l’injection</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} input::placeholder{color:#686868}</style>
+</helmet>
+<div style="width: 100%; height: 100vh; box-sizing: border-box; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; background: #F4F5F7; color: #2D2D2D; font-family: Montserrat, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Entete" vue="examen" etape="4" retour="Validation.dc.html" hint-size="100%,56px"></dc-import>
+
+  <main style="flex-grow: 1; min-height: 0; display: flex; gap: 24px">
+    <section style="flex: 1 1 0; min-width: 0; overflow-y: auto; background: #FFFFFF; border-radius: 24px; padding: 32px; box-shadow: 0 4px 16px rgba(23,33,64,0.06); display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 700">Enregistrer l’injection</h1>
+        <span style="font-size: 15px; line-height: 22px; color: #686868">Prérempli avec la préparation validée. Corrigez seulement ce qui a changé.</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="heure" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">HEURE DE L’INJECTION</label>
+          <div style="display: flex; gap: 8px">
+            <input id="heure" value="09:58" style="flex-grow: 1; min-width: 0; height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 18px; font-weight: 500; color: #2D2D2D">
+          </div>
+          <button type="button" style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600; color: #2D2D2D">Maintenant</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="vol" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">VOLUME INJECTÉ (ML)</label>
+          <input id="vol" value="40" style="height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 2px solid #326BF1; font-family: inherit; font-size: 18px; font-weight: 500; color: #2D2D2D; outline: none">
+          <span style="font-size: 13px; line-height: 18px; color: #067647; font-weight: 500">✓ Identique à la préparation</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <label for="debit" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">DÉBIT (ML/S)</label>
+          <input id="debit" value="5" style="height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 18px; font-weight: 500; color: #2D2D2D">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 16px; align-items: flex-start">
+        <div style="flex: 2 1 0; display: flex; flex-direction: column; gap: 8px">
+          <label for="lot" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">NUMÉRO DE LOT</label>
+          <input id="lot" value="24A117" style="height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 18px; font-weight: 500; color: #2D2D2D">
+          <span style="font-size: 13px; line-height: 18px; color: #686868">Facultatif, mais signalé sur la fiche s’il manque.</span>
+        </div>
+        <button type="button" style="flex: none; margin-top: 28px; height: 56px; padding: 0 20px; display: flex; align-items: center; gap: 8px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; color: #2D2D2D; font-family: inherit; font-size: 16px; font-weight: 600; white-space: nowrap">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#326BF1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M8 7v10"></path><path d="M12 7v10"></path><path d="M17 7v10"></path></svg>
+          Scanner
+        </button>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px">
+          <label for="peremp" style="font-size: 14px; line-height: 20px; font-weight: 600; color: #686868">PÉREMPTION (FACULTATIF)</label>
+          <input id="peremp" placeholder="MM/AAAA" style="height: 56px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1.5px solid #E6E8EC; font-family: inherit; font-size: 18px; font-weight: 500; color: #2D2D2D; min-width: 0">
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex: none; width: 400px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #EAF0FE; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: #2452C4">PRÉPARATION VALIDÉE · 09:47</span>
+        <span style="font-size: 36px; line-height: 44px; font-weight: 700">40 mL <span style="font-size: 18px; font-weight: 500">à 5 mL/s</span></span>
+        <span style="font-size: 15px; line-height: 22px">Produit à 370 mgI/mL · rinçage 40 mL · délai 6 s</span>
+        <span style="font-size: 13px; line-height: 18px; color: #5A5A5A">par Manipulateur Démo</span>
+      </section>
+      <button type="button" style="height: 56px; border-radius: 999px; border: 1.5px solid #E6E8EC; background: #FFFFFF; color: #2D2D2D; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><circle cx="12" cy="12" r="10"></circle></svg>
+        Signaler un incident
+      </button>
+      <div style="flex-grow: 1"></div>
+      <a href="Cloture.dc.html" style="height: 80px; border-radius: 999px; background: #326BF1; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; text-decoration: none">Enregistrer l’injection</a>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"format":{"editor":"enum","options":["tablette","ordinateur"],"default":"tablette"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

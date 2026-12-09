@@ -8,7 +8,7 @@ import type { Alerte } from '../../domain/alertes';
 import { fr } from '../../domain/nombres';
 import { type Auteur, type Compte, auteurDe, peut } from '../../traca/comptes';
 import {
-  ActionRefusee, type Examen, ajouterIncident, avisEnAttente, avisRevisables, cloturer, enregistrerAvis, enregistrerInjection,
+  ActionRefusee, type Examen, ajouterIncident, avisEnAttente, avisRevisables, cloturer, completerInjection, enregistrerAvis, enregistrerInjection,
   modifierDossier, obstaclesCloture, obstaclesValidation, refusAConfirmer, validerPreparation,
 } from '../../traca/examen';
 import { dateHeure } from '../../traca/exports';
@@ -75,6 +75,12 @@ export function ParcoursExamen({ depot, utilisateur, id, quitter, configDemo }:
   if (erreur) return <Bandeau niveau="bloquant" role="alert">{erreur}</Bandeau>;
   if (!examen || !config) return <p>Chargement…</p>;
 
+  if (!examen.dossier.parcoursActualise) return <div className="flex min-h-0 grow flex-col gap-5">
+    <EnteteExamen titre={`Examen ${examen.numeroExamen}`} sousTitre={`${libelleMode(examen.mode, examen.dossier.protocole?.id)} · ancien dossier`} etape={5} retour={quitter} configDemo={configDemo} />
+    <Bandeau niveau="info">Ancien examen en lecture seule. Configuration {examen.configVersion} conservée.</Bandeau>
+    <Fiche examen={examen} config={config} />
+  </div>;
+
   const retour: Record<Vue, () => void> = {
     saisie: quitter, verification: () => allerA('saisie'), validation: () => allerA('verification'), injection: quitter,
     cloture: quitter, avis: () => allerA(retourAvis), fiche: () => allerA('cloture'),
@@ -83,8 +89,9 @@ export function ParcoursExamen({ depot, utilisateur, id, quitter, configDemo }:
 
   return (
     <div className="flex min-h-0 grow flex-col gap-5">
-      <EnteteExamen titre={`Examen ${examen.numeroExamen}`} sousTitre={`${libelleMode(examen.mode)} · ${utilisateur.nom}`}
+      <EnteteExamen titre={`Examen ${examen.numeroExamen}`} sousTitre={`${libelleMode(examen.mode, examen.dossier.protocole?.id)} · ${utilisateur.nom}`}
         etape={NUMERO_ETAPE[vue]} retour={retour[vue]} configDemo={configDemo} />
+      {examen.dossier.protocole && <Bandeau niveau="attention">{examen.dossier.protocole.nom} — protocole de démonstration à valider.</Bandeau>}
       {info && vue !== 'saisie' && <div className="print:hidden"><Retour info={info} /></div>}
 
       {vue === 'saisie' && (
@@ -112,7 +119,7 @@ function Verification({ examen, config, surModifier, surContinuer }:
   { examen: Examen; config: ConfigClinique; surModifier: () => void; surContinuer: () => void }) {
   const d = examen.dossier;
   const a = examen.analyse;
-  const produit = (config.produits.valeur ?? []).find((p) => p.id === d.produitId);
+  const produit = d.produitId === 'autre' ? d.produitAutre : (config.produits.valeur ?? []).find((p) => p.id === d.produitId);
   const nb = (n: number | null, u: string) => (n === null ? `${u} non renseigné` : `${String(n).replace('.', ',')} ${u}`);
   const oui = Object.entries(d.antecedents).filter(([, v]) => v === true).length;
   const nonRens = Object.entries(d.antecedents).filter(([k, v]) => v === null && !(k === 'grossessePossible' && d.patient.sexe === 'M')).length;
@@ -156,7 +163,7 @@ function Verification({ examen, config, surModifier, surContinuer }:
             <h2 className="text-lg font-semibold">Alertes à lire ({a.alertes.length})</h2>
             {trier(a.alertes).map((x) => <CarteAlerte key={cle(x)} alerte={x} />)}
             {ex.validationManipulateurBloquee && <Bandeau niveau="bloquant">Avis du radiologue requis avant l'injection.</Bandeau>}
-            {ex.radiologueApresCoup && <Bandeau niveau="info">Avis du radiologue à enregistrer après coup. Rien ne bloque l'examen.</Bandeau>}
+            {ex.radiologueApresCoup && <Bandeau niveau="info">Avis du radiologue à enregistrer après coup. En cas de grossesse possible, l’avis est requis avant la clôture.</Bandeau>}
           </section>
         </div>
         <Bouton grand onClick={surContinuer}>Continuer vers la validation</Bouton>
@@ -172,25 +179,31 @@ type Appliquer = (f: (e: Examen) => Examen, ok: string | null, suite?: Vue) => P
 function Validation({ examen, config, moi, appliquer, surAvis }:
   { examen: Examen; config: ConfigClinique; moi: Auteur; appliquer: Appliquer; surAvis: () => void }) {
   const a = examen.analyse;
-  const propose = a.dose.calculee;
-  const [modifier, setModifier] = useState(!propose);
-  const [volume, setVolume] = useState('');
-  const [debit, setDebit] = useState('');
+  const propose = a.dose.calculee && a.injection !== null;
+  const [modifier, setModifier] = useState(!propose || examen.dossier.choix !== null);
+  const [volume, setVolume] = useState(examen.dossier.choix ? String(examen.dossier.choix.volumeMl).replace('.', ',') : '');
+  const [debit, setDebit] = useState(examen.dossier.choix ? String(examen.dossier.choix.debitMlS).replace('.', ',') : '');
   const [confirmer, setConfirmer] = useState(false);
+  const [motifRefus, setMotifRefus] = useState('');
   const obstacles = obstaclesValidation(examen).filter((r) => !(modifier && r.startsWith('Aucune dose proposée')));
   const refus = refusAConfirmer(examen, new Date());
   const choix = modifier ? { volumeMl: lireNombre(volume) ?? NaN, debitMlS: lireNombre(debit) ?? NaN } : null;
   const peutValider = peut(moi.role, 'valider_preparation') && (!modifier || (lireNombre(volume) !== null && lireNombre(debit) !== null));
+  const demanderAvisSurChoix = async () => {
+    if (!choix || !Number.isFinite(choix.volumeMl) || !Number.isFinite(choix.debitMlS) || choix.volumeMl <= 0 || choix.debitMlS <= 0) return;
+    const ok = await appliquer((e) => modifierDossier(e, { ...e.dossier, choix }, moi, maintenant(), config), null);
+    if (ok) surAvis();
+  };
 
   const valider = (malgreRefus: boolean) =>
-    appliquer((e) => validerPreparation(e, choix, moi, maintenant(), config, { malgreRefus }), 'Préparation validée.', 'injection')
+    appliquer((e) => validerPreparation(e, choix, moi, maintenant(), config, { malgreRefus, motifMalgreRefus: motifRefus }), 'Préparation validée.', 'injection')
       .then(() => setConfirmer(false));
 
   const prep = a.dose.calculee ? [
     [a.dose.produit.nom, `${fr(modifier && lireNombre(volume) !== null ? lireNombre(volume)! : a.dose.volumeMl, D.volumeMl)} mL`],
     ["Débit de l'injecteur", a.injection ? `${fr(modifier && lireNombre(debit) !== null ? lireNombre(debit)! : a.injection.debitMlS, D.debitMlS)} mL/s` : '—'],
-    ['Rinçage au sérum, même débit', a.injection ? `${fr(a.injection.serumMl, D.volumeMl)} mL` : '—'],
-    ["Délai d'acquisition", a.injection ? `${fr(a.injection.delaiAcquisitionS, D.dureeS)} s` : '—'],
+    ['Rinçage au sérum, même débit', a.injection?.serumMl != null ? `${fr(a.injection.serumMl, D.volumeMl)} mL` : '—'],
+    ["Délai d'acquisition", a.injection?.delaiAcquisitionS != null ? `${fr(a.injection.delaiAcquisitionS, D.dureeS)} s` : '—'],
   ] : [];
   const ecart = a.dose.calculee && modifier && lireNombre(volume) !== null ? lireNombre(volume)! - a.dose.volumeMl : null;
   const nbAtt = a.alertes.filter((x) => x.gravite === 'attention').length;
@@ -215,6 +228,7 @@ function Validation({ examen, config, moi, appliquer, surAvis }:
             <Champ libelle="Débit choisi (mL/s)" inputMode="decimal" value={debit} onChange={(e) => setDebit(e.target.value)} />
           </div>
         )}
+        {modifier && <Bouton variante="secondaire" disabled={!peutValider} onClick={demanderAvisSurChoix}>Enregistrer le choix et demander un avis</Bouton>}
         {prep.length > 0 && (
           <div className="flex flex-col gap-2">
             <Libelle>À préparer</Libelle>
@@ -241,7 +255,7 @@ function Validation({ examen, config, moi, appliquer, surAvis }:
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-info-subtle text-info"><Icone nom="horloge" className="h-5 w-5" /></span>
               <span className="flex flex-col"><span className="font-semibold">Radiologue</span>
                 <span className="text-[13px] text-texte-secondaire">
-                  {a.exigences.radiologueAvantInjection ? 'Accord requis AVANT l’injection' : a.exigences.radiologueApresCoup ? 'Avis après coup (urgence) — ne bloque pas' : 'Aucun avis requis'}
+                  {a.exigences.radiologueAvantInjection ? (a.exigences.validationManipulateurBloquee ? 'Accord requis AVANT l’injection' : 'Avis médical demandé avant l’injection') : a.exigences.radiologueApresCoup ? 'Avis après coup (urgence) — ne bloque pas' : 'Aucun avis requis'}
                 </span>
               </span>
             </div>
@@ -266,7 +280,7 @@ function Validation({ examen, config, moi, appliquer, surAvis }:
         <Dialogue surtitre="AVIS DÉFAVORABLE" titre="Le radiologue a refusé avant l'injection"
           actions={<>
             <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>Revenir sans valider</Bouton>
-            <Bouton variante="danger" onClick={() => valider(true)}>Poursuivre malgré l'avis</Bouton>
+            <Bouton variante="danger" disabled={!motifRefus.trim()} onClick={() => valider(true)}>Poursuivre malgré l'avis</Bouton>
           </>}>
           <p>Avis défavorable sur :</p>
           {refus.map((r) => (
@@ -275,6 +289,7 @@ function Validation({ examen, config, moi, appliquer, surAvis }:
             </div>
           ))}
           <p>Si vous poursuivez, la mention <strong>« malgré l'avis défavorable »</strong> sera inscrite dans le journal et sur la fiche, avec votre nom et l'heure.</p>
+          <Champ libelle="Motif de la décision" value={motifRefus} onChange={(e) => setMotifRefus(e.target.value)} />
         </Dialogue>
       )}
     </div>
@@ -292,6 +307,7 @@ function Injection({ examen, config, moi, appliquer }: { examen: Examen; config:
   const [lot, setLot] = useState('');
   const [peremption, setPeremption] = useState('');
   const [confirmer, setConfirmer] = useState(false);
+  const [motifRefus, setMotifRefus] = useState('');
 
   const heureIso = () => {
     const [h, m] = heure.split(':').map(Number);
@@ -301,10 +317,10 @@ function Injection({ examen, config, moi, appliquer }: { examen: Examen; config:
   };
   const refus = heure ? refusAConfirmer(examen, new Date(heureIso())) : [];
   const v = lireNombre(volume), q = lireNombre(debit);
-  const produit = (config.produits.valeur ?? []).find((p) => p.id === examen.dossier.produitId);
+  const produit = examen.dossier.produitId === 'autre' ? examen.dossier.produitAutre : (config.produits.valeur ?? []).find((p) => p.id === examen.dossier.produitId);
 
   const enregistrer = (malgreRefus: boolean) =>
-    appliquer((e) => enregistrerInjection(e, { heure: heureIso(), volumeMl: v ?? NaN, debitMlS: q ?? NaN, lot: lot.trim() || null, peremption: peremption || null, malgreRefus },
+    appliquer((e) => enregistrerInjection(e, { heure: heureIso(), volumeMl: v ?? NaN, debitMlS: q ?? NaN, lot: lot.trim() || null, peremption: peremption || null, malgreRefus, motifMalgreRefus: motifRefus },
       moi, maintenant(), config), 'Injection enregistrée.', 'cloture').then(() => setConfirmer(false));
 
   return (
@@ -325,9 +341,9 @@ function Injection({ examen, config, moi, appliquer }: { examen: Examen; config:
         </div>
         <div className="flex flex-wrap items-start gap-4">
           <Champ libelle="Numéro de lot" className="min-w-[220px] grow" value={lot} onChange={(e) => setLot(e.target.value)}
-            aide="Facultatif, mais signalé sur la fiche s'il manque." />
+            aide="Peut être complété après l’injection ; requis avant la clôture." />
           <div className="pt-7"><ScanBouton surLecture={setLot} libelle="Scanner le lot" /></div>
-          <Champ libelle="Péremption (facultatif)" type="date" className="min-w-[200px]" value={peremption} onChange={(e) => setPeremption(e.target.value)} />
+          <Champ libelle="Péremption" aide="Peut être complétée avant la clôture." type="date" className="min-w-[200px]" value={peremption} onChange={(e) => setPeremption(e.target.value)} />
         </div>
       </section>
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[400px]">
@@ -347,10 +363,11 @@ function Injection({ examen, config, moi, appliquer }: { examen: Examen; config:
         <Dialogue surtitre="AVIS DÉFAVORABLE" titre="Le radiologue a refusé avant l'injection"
           actions={<>
             <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>Revenir</Bouton>
-            <Bouton variante="danger" onClick={() => enregistrer(true)}>Injecté malgré l'avis</Bouton>
+            <Bouton variante="danger" disabled={!motifRefus.trim()} onClick={() => enregistrer(true)}>Injecté malgré l'avis</Bouton>
           </>}>
           {refus.map((r) => <span key={cle(r)} className="font-semibold">{r.titre}</span>)}
           <p>La mention « injecté malgré l'avis défavorable » sera tracée.</p>
+          <Champ libelle="Motif de la décision" value={motifRefus} onChange={(e) => setMotifRefus(e.target.value)} />
         </Dialogue>
       )}
     </div>
@@ -362,6 +379,9 @@ function Injection({ examen, config, moi, appliquer }: { examen: Examen; config:
 function Cloture({ examen, moi, appliquer, surAvis, surFiche }:
   { examen: Examen; moi: Auteur; appliquer: Appliquer; surAvis: () => void; surFiche: () => void }) {
   const [incident, setIncident] = useState('');
+  const [lotComplement, setLotComplement] = useState(examen.injection?.lot ?? '');
+  const [peremptionComplement, setPeremptionComplement] = useState(examen.injection?.peremption ?? '');
+  const [calibreComplement, setCalibreComplement] = useState(examen.dossier.calibre ?? '');
   const attente = examen.statut !== 'annule' ? avisEnAttente(examen) : [];
   const revisables = examen.statut !== 'annule' ? avisRevisables(examen) : [];
   const obstacles = obstaclesCloture(examen);
@@ -370,7 +390,7 @@ function Cloture({ examen, moi, appliquer, surAvis, surFiche }:
     { titre: 'Préparation validée', ok: !!examen.preparation,
       detail: examen.preparation ? `${fr(examen.preparation.volumeMl, D.volumeMl)} mL à ${fr(examen.preparation.debitMlS, D.debitMlS)} mL/s · ${heureLocale(examen.preparation.quand)} · ${examen.preparation.par.nom}` : 'À faire' },
     { titre: 'Injection enregistrée', ok: !!examen.injection,
-      detail: examen.injection ? `${fr(examen.injection.volumeMl, D.volumeMl)} mL à ${fr(examen.injection.debitMlS, D.debitMlS)} mL/s · ${heureLocale(examen.injection.heure)}${examen.injection.lot ? ` · lot ${examen.injection.lot}` : ' · lot non renseigné'}` : 'À faire' },
+      detail: examen.injection ? `${fr(examen.injection.volumeMl, D.volumeMl)} mL à ${fr(examen.injection.debitMlS, D.debitMlS)} mL/s · ${heureLocale(examen.injection.heure)}${examen.injection.lot || examen.complementInjection?.lot ? ` · lot ${examen.injection.lot ?? examen.complementInjection?.lot}` : ' · lot non renseigné'}` : 'À faire' },
     { titre: 'Avis du radiologue', ok: attente.length === 0,
       detail: attente.length ? `En attente pour : ${attente.map((x) => `« ${x.titre} »`).join(', ')}` : examen.avis.length ? `${examen.avis.length} avis enregistré(s)` : 'Aucun avis requis' },
     { titre: 'Incidents', ok: true, detail: examen.incidents.length ? examen.incidents.map((i) => i.texte).join(' · ') : 'Aucun incident signalé' },
@@ -407,6 +427,14 @@ function Cloture({ examen, moi, appliquer, surAvis, surFiche }:
       <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[400px]">
         <Carte titre="Actions">
           <div className="flex flex-col gap-2.5">
+            {examen.dossier.parcoursActualise && examen.statut === 'injecte' && examen.injection && !examen.complementInjection && (!examen.injection.lot || !examen.injection.peremption || !examen.dossier.calibre) && (
+              <form className="flex flex-col gap-2" onSubmit={(ev) => { ev.preventDefault(); appliquer((e) => completerInjection(e, { lot: lotComplement, peremption: peremptionComplement, calibre: calibreComplement }, moi, maintenant()), 'Informations complétées.'); }}>
+                <Champ libelle="Numéro de lot" value={lotComplement} disabled={!!examen.injection.lot} onChange={(e) => setLotComplement(e.target.value)} />
+                <Champ libelle="Péremption" type="date" value={peremptionComplement} disabled={!!examen.injection.peremption} onChange={(e) => setPeremptionComplement(e.target.value)} />
+                <Champ libelle="Calibre du cathéter" value={calibreComplement} disabled={!!examen.dossier.calibre} onChange={(e) => setCalibreComplement(e.target.value)} />
+                <Bouton variante="secondaire" type="submit" disabled={!lotComplement.trim() || !peremptionComplement || !calibreComplement.trim()}>Enregistrer le complément</Bouton>
+              </form>
+            )}
             {(attente.length + revisables.length) > 0 && <Bouton variante="secondaire" icone="utilisateur" onClick={surAvis}>Recueillir l'avis du radiologue</Bouton>}
             <Bouton variante="secondaire" icone="imprimante" onClick={surFiche}>Fiche d'injection</Bouton>
             {examen.statut !== 'annule' && peut(moi.role, 'ajouter_incident') && (

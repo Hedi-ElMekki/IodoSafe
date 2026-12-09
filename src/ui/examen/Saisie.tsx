@@ -9,20 +9,26 @@ import { Proposition } from './Proposition';
 
 type Antecedent = keyof DossierExamen['antecedents'];
 const ANTECEDENTS: [Antecedent, string][] = [
-  ['reactionContraste', 'Réaction antérieure à un produit de contraste'],
+  ['reactionContraste', 'Réaction antérieure à un contraste iodé'],
   ['asthme', 'Asthme'],
   ['maladieCardiaqueSevere', 'Maladie cardiaque sévère'],
   ['autresAllergies', 'Autres allergies'],
   ['thyroide', 'Pathologie thyroïdienne'],
   ['insuffisanceCardiaque', 'Insuffisance cardiaque'],
   ['pathologieRenaleHtaDiabete', 'Pathologie rénale, HTA ou diabète'],
+  ['antecedentRenal', 'Antécédent rénal'],
+  ['hta', 'Hypertension artérielle'],
+  ['diabete', 'Diabète'],
   ['insuffisanceRenaleAigue', 'Insuffisance rénale aiguë'],
   ['dialyse', 'Dialyse'],
   ['metformine', 'Metformine'],
+  ['betabloquant', 'Traitement bêtabloquant'],
   ['grossessePossible', 'Grossesse possible'],
-  ['anticoagulation', 'Traitement anticoagulant (noté, sans alerte)'],
+  ['anticoagulation', 'Traitement anticoagulant'],
 ];
 const OUI_NON = [{ valeur: false, libelle: 'Non' }, { valeur: true, libelle: 'Oui' }];
+const OUI_NON_INCONNU = [...OUI_NON, { valeur: 'inconnu' as const, libelle: 'Inconnu' }];
+const INCONNU_POSSIBLE: Antecedent[] = ['reactionContraste', 'autresAllergies', 'grossessePossible', 'anticoagulation', 'betabloquant'];
 const VOIES: { valeur: Voie; libelle: string }[] = [
   { valeur: 'veineuse', libelle: 'Veineuse' },
   { valeur: 'arterielle_premier_passage', libelle: 'Artérielle, 1er passage' },
@@ -58,7 +64,14 @@ export function Saisie({ dossierInitial, config, surContinuer }:
 
   const patient = (p: Partial<DossierExamen['patient']>) => setD((x) => ({ ...x, patient: { ...x.patient, ...p } }));
   const creat = (c: Partial<DossierExamen['creatinine']>) => setD((x) => ({ ...x, creatinine: { ...x.creatinine, ...c } }));
-  const ant = (k: Antecedent, v: boolean) => setD((x) => ({ ...x, antecedents: { ...x.antecedents, [k]: v } }));
+  const ant = (k: Antecedent, v: boolean | 'inconnu') => setD((x) => {
+    const antecedents = { ...x.antecedents, [k]: v === 'inconnu' ? null : v };
+    if (['antecedentRenal', 'hta', 'diabete'].includes(k)) {
+      const facteurs = [antecedents.antecedentRenal, antecedents.hta, antecedents.diabete];
+      antecedents.pathologieRenaleHtaDiabete = facteurs.some((f) => f === true) ? true : facteurs.every((f) => f === false) ? false : null;
+    }
+    return { ...x, antecedents, antecedentsInconnus: [...(x.antecedentsInconnus ?? []).filter((a) => a !== k), ...(v === 'inconnu' ? [k] : [])] };
+  });
 
   const produits = config.produits.valeur ?? [];
   const calibres = Object.keys(config.catheter.debitMaxMlSParCalibre.valeur ?? {});
@@ -80,14 +93,15 @@ export function Saisie({ dossierInitial, config, surContinuer }:
                 options={[{ valeur: 'F', libelle: 'Femme' }, { valeur: 'M', libelle: 'Homme' }]} />
             </div>
           </div>
+          <label className="mt-3 flex items-center gap-2"><input type="checkbox" checked={d.poidsEstime ?? false} onChange={(e) => setD((x) => ({ ...x, poidsEstime: e.target.checked }))} /> Poids estimé</label>
           {details ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <ChampNombre libelle="Taille (cm, facultatif)" valeur={d.patient.tailleCm} surChange={(n) => patient({ tailleCm: n })}
+              <ChampNombre libelle="Taille (cm)" valeur={d.patient.tailleCm} surChange={(n) => patient({ tailleCm: n })}
                 aide="Utile pour l'eDFG de l'enfant (Schwartz)." />
             </div>
           ) : (
             <button type="button" aria-expanded={false} onClick={() => setDetails(true)} className="mt-3 h-12 font-semibold text-accent hover:text-accent-fonce">
-              + Détails facultatifs (taille)
+              + Taille (nécessaire pour l’eDFG de l’enfant)
             </button>
           )}
         </Carte>
@@ -122,8 +136,12 @@ export function Saisie({ dossierInitial, config, surContinuer }:
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2"><Libelle>Produit</Libelle>
               <Pastilles label="Produit" valeur={d.produitId || null} surChoix={(v) => setD((x) => ({ ...x, produitId: v ?? '' }))}
-                options={produits.map((p) => ({ valeur: p.id, libelle: p.nom }))} />
+                options={[...produits.map((p) => ({ valeur: p.id, libelle: p.nom })), { valeur: 'autre', libelle: 'Autre produit' }]} />
             </div>
+            {d.produitId === 'autre' && <div className="grid gap-4 sm:grid-cols-2">
+              <Champ libelle="Nom de l’autre produit" value={d.produitAutre?.nom ?? ''} onChange={(e) => setD((x) => ({ ...x, produitAutre: { id: 'autre', nom: e.target.value, concentrationMgIParMl: x.produitAutre?.concentrationMgIParMl ?? 0 } }))} />
+              <ChampNombre libelle="Concentration (mgI/mL)" valeur={d.produitAutre?.concentrationMgIParMl || null} surChange={(n) => setD((x) => ({ ...x, produitAutre: { id: 'autre', nom: x.produitAutre?.nom ?? '', concentrationMgIParMl: n ?? 0 } }))} />
+            </div>}
             <div className="flex flex-col gap-2"><Libelle>Voie</Libelle>
               <Pastilles label="Voie" valeur={d.voie} surChoix={(v) => v && setD((x) => ({ ...x, voie: v }))} options={VOIES} />
             </div>
@@ -131,37 +149,40 @@ export function Saisie({ dossierInitial, config, surContinuer }:
               <Pastilles label="Calibre" valeur={d.calibre} surChoix={(v) => setD((x) => ({ ...x, calibre: v }))}
                 options={calibres.map((c) => ({ valeur: c, libelle: c }))} />
             </div>
-            <div className="flex flex-col gap-2"><Libelle>Site de ponction (facultatif)</Libelle>
+            <div className="flex flex-col gap-2"><Libelle>Site de ponction</Libelle>
               <Pastilles label="Site de ponction" valeur={d.sitePonction} surChoix={(v) => setD((x) => ({ ...x, sitePonction: v }))} options={SITES} />
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <span className="grow">Veines fragiles</span>
               <Segmente label="Veines fragiles" valeur={d.veinesFragiles} surChoix={(v) => setD((x) => ({ ...x, veinesFragiles: v }))} options={OUI_NON} compact />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Champ libelle="Dernière injection d'iode (facultatif)" type="date" value={dateContraste ?? ''}
+            {d.parcoursActualise && <div className="flex flex-wrap items-center gap-4"><span className="grow">Contraste iodé récent</span><Segmente label="Contraste iodé récent" valeur={d.contrasteRecent ?? null} surChoix={(v) => setD((x) => ({ ...x, contrasteRecent: v, dernierContraste: v ? x.dernierContraste : null }))} options={OUI_NON} compact /></div>}
+            {(!d.parcoursActualise || d.contrasteRecent === true) && <div className="grid gap-4 sm:grid-cols-2">
+              <Champ libelle="Date du dernier contraste" type="date" value={dateContraste ?? ''}
                 onChange={(e) => setD((x) => ({ ...x, dernierContraste: e.target.value ? (heureContraste ? `${e.target.value}T${heureContraste}` : e.target.value) : null }))} />
               <Champ libelle="Heure (si connue)" type="time" value={heureContraste ?? ''} disabled={!dateContraste}
                 onChange={(e) => setD((x) => ({ ...x, dernierContraste: dateContraste ? (e.target.value ? `${dateContraste}T${e.target.value}` : dateContraste) : null }))} />
-            </div>
+            </div>}
           </div>
         </Carte>
 
         <Carte titre="Antécédents">
           <div className="flex flex-col">
-            {ANTECEDENTS.filter(([k]) => !(k === 'grossessePossible' && d.patient.sexe === 'M')).map(([k, libelle]) => (
+            {ANTECEDENTS.filter(([k]) => !(k === 'grossessePossible' && d.patient.sexe === 'M') && (d.parcoursActualise ? k !== 'pathologieRenaleHtaDiabete' : !['antecedentRenal', 'hta', 'diabete'].includes(k))).map(([k, libelle]) => (
               <div key={k} className="flex items-center gap-4 border-b border-bordure py-1 last:border-0">
                 <span className="grow">{libelle}</span>
-                <Segmente label={libelle} valeur={d.antecedents[k]} surChoix={(v) => ant(k, v)} options={OUI_NON} compact />
+                <Segmente label={libelle} valeur={d.antecedentsInconnus?.includes(k) ? 'inconnu' : d.antecedents[k] ?? null} surChoix={(v) => ant(k, v)} options={INCONNU_POSSIBLE.includes(k) ? OUI_NON_INCONNU : OUI_NON} compact />
               </div>
             ))}
           </div>
+          <Champ libelle="Autres traitements (facultatif)" value={d.autresTraitements ?? ''} onChange={(e) => setD((x) => ({ ...x, autresTraitements: e.target.value }))} />
         </Carte>
       </div>
 
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[420px]">
         <div className="flex min-h-0 grow flex-col gap-4 lg:overflow-y-auto">
           <Proposition analyse={analyse} direct />
+          {analyse.patientARisqueProvisoire && <div className="rounded-champ bg-attention-subtle p-4 font-semibold text-attention">Patient à risque (définition provisoire, à valider)</div>}
           <section className="flex flex-col gap-2.5 rounded-carte bg-surface p-5 shadow-carte">
             <h2 className="text-lg font-semibold">Alertes ({alertes.length})</h2>
             {alertes.map((a) => <CarteAlerte key={`${a.code}|${a.regle}`} alerte={a} compacte />)}

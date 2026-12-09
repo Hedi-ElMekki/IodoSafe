@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import type { ConfigClinique } from '../config/types';
 import type { Mode } from '../domain/alertes';
+import initiaux from '../config/protocoles-initiaux.json';
+import type { ProtocoleExamen } from '../config/types';
 import { type Compte, auteurDe, peut } from '../traca/comptes';
 import { ActionRefusee, type Examen, creerExamen } from '../traca/examen';
 import { dateHeure } from '../traca/exports';
@@ -17,6 +19,8 @@ export function Accueil({ depot, utilisateur, config, ouvrir, surHistorique }: {
 }) {
   const [numero, setNumero] = useState('');
   const [mode, setMode] = useState<Mode>('urgence');
+  const [typeExamen, setTypeExamen] = useState('perfusion');
+  const protocoles = config.protocolesExamens?.valeur ?? initiaux.protocoles as ProtocoleExamen[];
   const [enCours, setEnCours] = useState<Examen[]>([]);
   const [info, setInfo] = useState<{ texte: string; erreur: boolean } | null>(null);
   const peutSaisir = peut(utilisateur.role, 'saisir_examen');
@@ -29,7 +33,9 @@ export function Accueil({ depot, utilisateur, config, ouvrir, surHistorique }: {
   const commencer = async () => {
     try {
       const t = new Date().toISOString();
-      const e = creerExamen({ id: crypto.randomUUID(), numeroExamen: numero, dossier: dossierVide(mode) }, auteurDe(utilisateur), t, config);
+      const protocole = protocoles.find((p) => p.id === typeExamen);
+      if (!protocole) throw new Error('Protocole introuvable.');
+      const e = creerExamen({ id: crypto.randomUUID(), numeroExamen: numero, dossier: { ...dossierVide(mode), protocole: structuredClone(protocole) } }, auteurDe(utilisateur), t, config);
       await depot.sauverExamen(e);
       ouvrir(e.id);
     } catch (err) {
@@ -51,14 +57,19 @@ export function Accueil({ depot, utilisateur, config, ouvrir, surHistorique }: {
               <div className="pt-7"><ScanBouton surLecture={setNumero} /></div>
             </div>
             <div className="flex max-w-3xl flex-col gap-2">
-              <span className="text-sm font-semibold uppercase tracking-wide text-texte-secondaire">Type d'examen</span>
+              <span className="text-sm font-semibold uppercase tracking-wide text-texte-secondaire">Mode de l'examen</span>
               <div className="flex flex-col gap-4 sm:flex-row">
-                <Tuile actif={mode === 'urgence'} surClic={() => setMode('urgence')} icone="eclair" titre="Urgence AVC"
-                  description="Rien ne bloque l'examen. L'avis du radiologue peut être donné après coup." />
+                <Tuile actif={mode === 'urgence'} surClic={() => setMode('urgence')} icone="eclair" titre="Urgence"
+                  description="Les alertes ne retardent pas l’injection ; certaines informations restent requises pour la clôture." />
                 <Tuile actif={mode === 'programme'} surClic={() => setMode('programme')} icone="calendrier" titre="Programmé"
                   description="Une alerte bloquante attend l'avis du radiologue avant l'injection." />
               </div>
             </div>
+            <label className="flex max-w-3xl flex-col gap-2 text-sm font-semibold uppercase tracking-wide text-texte-secondaire">Type d’examen
+              <select className="min-h-12 rounded-champ border border-bordure bg-white px-3 normal-case text-texte" value={typeExamen} onChange={(e) => setTypeExamen(e.target.value)}>
+                {protocoles.map((p) => <option key={p.id} value={p.id}>{p.nom} — protocole à valider</option>)}
+              </select>
+            </label>
             <Retour info={info} />
             <div className="grow" />
             <div className="flex max-w-3xl items-center gap-6">
@@ -79,7 +90,7 @@ export function Accueil({ depot, utilisateur, config, ouvrir, surHistorique }: {
                 className="flex w-full items-center gap-4 rounded-champ border border-bordure p-4 text-left hover:bg-page">
                 <span className="flex grow flex-col items-start gap-1.5">
                   <span className="text-lg font-medium">Examen {e.numeroExamen}</span>
-                  <span className="text-[13px] font-medium text-texte-secondaire">{libelleMode(e.mode)} · {dateHeure(e.creeLe)}</span>
+                  <span className="text-[13px] font-medium text-texte-secondaire">{libelleMode(e.mode, e.dossier.protocole?.id)} · {dateHeure(e.creeLe)}</span>
                   <PastilleStatut statut={e.statut} />
                 </span>
                 <Icone nom="suivant" className="h-6 w-6 text-texte-secondaire" />

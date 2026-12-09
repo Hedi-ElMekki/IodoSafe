@@ -9,6 +9,8 @@ import { configJson, dateHeure, examensAPurger, preparerImportConfig } from '../
 import type { Depot, EvenementApp } from '../traca/stockage';
 import { choisirFichier, telecharger } from './fichiers';
 import { Bandeau, Bouton } from './kit';
+import { Protocoles } from './Protocoles';
+import { ReglesCliniques } from './ReglesCliniques';
 
 const BADGES: Record<Statut, { texte: string; classe: string }> = {
   source: { texte: 'Source', classe: 'bg-valide-subtle text-valide' },
@@ -17,10 +19,14 @@ const BADGES: Record<Statut, { texte: string; classe: string }> = {
 };
 const CONSERVATION = '_conservation';
 const JOURNAL = '_journal';
+const PROTOCOLES = '_protocoles';
+const REGLES = '_regles';
 const NOMS: Record<string, string> = {
   patient: 'Patient', produits: 'Produits', dose: 'Dose', protocoleAvc: 'Protocole AVC', catheter: 'Cathéter', egfr: 'eDFG',
   creatinine: 'Créatinine', renal: 'Fonction rénale', metformine: 'Metformine', delaiEntreInjections: 'Délais entre injections',
   application: 'Application', [CONSERVATION]: 'Conservation', [JOURNAL]: 'Journal',
+  [PROTOCOLES]: 'Protocoles d’examen',
+  [REGLES]: 'Règles cliniques',
 };
 
 function afficher(valeur: unknown): string {
@@ -53,7 +59,7 @@ export function Parametres({ depot, utilisateur, config, surChangement }: {
 
   const { erreurs, avertissements } = controlerConfig(config);
   const params = listerParametres(config);
-  const sections = [...new Set(params.map((p) => p.chemin.split('.')[0]))];
+  const sections = [...new Set(params.map((p) => p.chemin.split('.')[0]))].filter((s) => s !== 'protocolesExamens');
 
   const importer = async () => {
     const texte = await choisirFichier('application/json,.json');
@@ -86,7 +92,7 @@ export function Parametres({ depot, utilisateur, config, surChangement }: {
 
   const [rubrique, setRubrique] = useState<string>(sections.includes('protocoleAvc') ? 'protocoleAvc' : sections[0]);
   const nb = (st: Statut) => params.filter((p) => p.statut === st).length;
-  const rubriques = [...sections, ...(referent ? [CONSERVATION, JOURNAL] : [])];
+  const rubriques = [PROTOCOLES, REGLES, ...sections, ...(referent ? [CONSERVATION, JOURNAL] : [])];
 
   return (
     <div className="flex min-h-0 grow flex-col gap-6 lg:flex-row">
@@ -150,6 +156,9 @@ export function Parametres({ depot, utilisateur, config, surChangement }: {
             )}
           </div>
         )}
+
+        {rubrique === PROTOCOLES && <Protocoles key={config.meta.version} config={config} utilisateur={utilisateur} depot={depot} surChangement={surChangement} />}
+        {rubrique === REGLES && <ReglesCliniques key={config.meta.version} config={config} utilisateur={utilisateur} depot={depot} surChangement={surChangement} />}
 
         {rubrique === JOURNAL && (
           <div className="flex flex-col gap-3">

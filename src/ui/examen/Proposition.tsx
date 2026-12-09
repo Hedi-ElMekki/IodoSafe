@@ -11,7 +11,8 @@ const RAISONS: Record<RaisonDoseNonCalculee, string> = {
   poids_absent: 'Saisir le poids pour obtenir une proposition.',
   poids_invalide: 'Vérifier le poids saisi.',
   produit_inconnu: 'Choisir le produit.',
-  dose_pediatrique_non_configuree: 'Dose pédiatrique non configurée : le volume est à choisir par le manipulateur.',
+  protocole_incomplet: 'Protocole incomplet : volume à définir avec le radiologue.',
+  dose_pediatrique_non_configuree: 'Protocole pédiatrique non validé : volume et débit à définir avec le radiologue.',
 };
 
 /** Lignes du calcul, de l'eDFG au rinçage. */
@@ -41,7 +42,7 @@ export function Proposition({ analyse, direct = false }: { analyse: Analyse; dir
           <span>{dose.produit.nom} · {fr(dose.doseProposeeGI, D.doseGI)} gI{dose.categorie === 'enfant' ? ' · enfant' : ''}</span>
           {injection && (
             <div className="grid grid-cols-3 gap-2">
-              {[['Bolus', `${fr(injection.dureeBolusS, D.dureeS)} s`], ['Rinçage', `${fr(injection.serumMl, D.volumeMl)} mL`], ['Délai', `${fr(injection.delaiAcquisitionS, D.dureeS)} s`]].map(([l, v]) => (
+              {[['Bolus', `${fr(injection.dureeBolusS, D.dureeS)} s`], ['Rinçage', injection.serumMl === null ? '—' : `${fr(injection.serumMl, D.volumeMl)} mL`], ['Délai', injection.delaiAcquisitionS === null ? '—' : `${fr(injection.delaiAcquisitionS, D.dureeS)} s`]].map(([l, v]) => (
                 <div key={l} className="flex flex-col rounded-champ bg-white/15 p-3">
                   <span className="text-[13px] font-medium">{l}</span>
                   <span className="text-lg font-semibold">{v}</span>

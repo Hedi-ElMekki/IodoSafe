@@ -119,7 +119,7 @@ export function Historique({ depot, utilisateur, config, ouvrir }:
                       <button type="button" onClick={() => ouvrir(e.id)} className="text-accent-fonce hover:underline">{e.numeroExamen}</button>
                     </td>
                     <td className="px-3 py-2">{dateHeure(e.creeLe)}</td>
-                    <td className="px-3 py-2">{libelleMode(e.mode)}</td>
+                    <td className="px-3 py-2">{libelleMode(e.mode, e.dossier.protocole?.id)}</td>
                     <td className="px-3 py-2"><PastilleStatut statut={e.statut} /></td>
                     <td className="px-3 py-2">{e.injection ? `${String(e.injection.volumeMl).replace('.', ',')} mL` : '—'}</td>
                     <td className="px-3 py-2 text-info">

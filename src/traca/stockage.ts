@@ -4,7 +4,9 @@
 // de configuration écrasée).
 
 import Dexie, { type EntityTable } from 'dexie';
-import { CONFIG_PAR_DEFAUT, canonique, controlerConfig } from '../config/config';
+import { CONFIG_PAR_DEFAUT, canonique, controlerConfig, versionSuivante } from '../config/config';
+import protocolesInitiaux from '../config/protocoles-initiaux.json';
+import { REGLES_CLINIQUES, ecrireRegle, lireRegle } from '../config/regles-cliniques';
 import type { ConfigClinique } from '../config/types';
 import {
   type Auteur, type Compte, COMPTES_DEMO, type ResultatPin, type Role, auteurDe, empreinteDuPin, exigerDroit,
@@ -31,7 +33,7 @@ export interface EvenementApp {
 }
 
 interface Reglage {
-  cle: 'configActive' | 'derniereSauvegarde';
+  cle: 'configActive' | 'derniereSauvegarde' | 'migrationSpecFinale';
   valeur: string;
 }
 
@@ -79,6 +81,7 @@ function atteintesTrace(avant: Examen, apres: Examen): string[] {
   for (const champ of ['preparation', 'injection', 'cloture', 'annulation'] as const) {
     if (avant[champ] !== null && !memeJson(avant[champ], apres[champ])) r.push(`${champ} modifié`);
   }
+  if (avant.complementInjection && !memeJson(avant.complementInjection, apres.complementInjection)) r.push('complément d’injection modifié');
   for (const champ of ['numeroExamen', 'creeLe', 'creePar', 'mode', 'configVersion'] as const) {
     if (!memeJson(avant[champ], apres[champ])) r.push(`identité modifiée (${champ})`);
   }
@@ -113,6 +116,7 @@ export class Depot {
   async initialiser(maintenant: string): Promise<void> {
     if ((await this.db.configs.count()) === 0) {
       await this.db.transaction('rw', this.db.configs, this.db.reglages, this.db.journal, async () => {
+        if ((await this.db.configs.count()) > 0) return;
         const config = structuredClone(CONFIG_PAR_DEFAUT);
         await this.db.configs.add({ version: config.meta.version, config, enregistreeLe: maintenant, par: null });
         await this.db.reglages.put({ cle: 'configActive', valeur: config.meta.version });
@@ -128,6 +132,26 @@ export class Depot {
         await this.noter(null, maintenant, 'comptes', 'Trois comptes de démonstration créés (PIN dans le README).');
       });
     }
+  }
+
+  /** Mise à jour unique : l'ancienne configuration reste disponible pour les anciens dossiers. */
+  async activerSpecificationsFinales(maintenant: string): Promise<void> {
+    await this.db.transaction('rw', this.db.configs, this.db.reglages, this.db.journal, async () => {
+      if (await this.db.reglages.get('migrationSpecFinale')) return;
+      const ancienne = await this.configActive();
+      const config = structuredClone(ancienne);
+      config.protocolesExamens ??= { valeur: structuredClone(protocolesInitiaux.protocoles) as import('../config/types').ProtocoleExamen[], unite: '', statut: 'a_valider', origine: protocolesInitiaux.origine };
+      config.egfr.formuleAdulte = { ...config.egfr.formuleAdulte, valeur: '2021', statut: 'a_valider', origine: 'Spécification finale §4.2 ; choix de l’équipe, à confirmer avec le laboratoire.' };
+      let version = versionSuivante(ancienne.meta.version);
+      while (await this.db.configs.get(version)) version = versionSuivante(version);
+      config.meta = { version, date: maintenant.split('T')[0], auteur: 'Mise à jour du prototype', commentaire: 'Spécification finale : protocoles à valider et CKD-EPI 2021. Données fictives uniquement.' };
+      const { erreurs } = controlerConfig(config);
+      if (erreurs.length) throw new Error(`Mise à jour de configuration refusée : ${erreurs.join(' ')}`);
+      await this.db.configs.add({ version, config, enregistreeLe: maintenant, par: null });
+      await this.db.reglages.put({ cle: 'configActive', valeur: version });
+      await this.db.reglages.put({ cle: 'migrationSpecFinale', valeur: version });
+      await this.noter(null, maintenant, 'configuration', `Spécifications finales activées en version ${version} ; ancienne version ${ancienne.meta.version} conservée.`);
+    });
   }
 
   noter(par: Auteur | null, quand: string, action: string, detail: string) {
@@ -217,11 +241,32 @@ export class Depot {
    * Enregistre une nouvelle version (issue de `nouvelleVersion` ou d'un import) et l'active.
    * Seul le référent ; un numéro déjà utilisé est refusé (une version ne s'écrase jamais).
    */
-  async enregistrerConfig(config: ConfigClinique, par: Auteur, maintenant: string): Promise<void> {
-    exigerDroit(par, 'modifier_config');
+  async enregistrerConfig(config: ConfigClinique, par: Auteur, maintenant: string, versionDeDepart?: string): Promise<void> {
+    if (par.role === 'radiologue') exigerDroit(par, 'modifier_config_clinique');
+    else exigerDroit(par, 'modifier_config');
     const { erreurs } = controlerConfig(config);
     if (erreurs.length > 0) throw new Error(`Configuration refusée : ${erreurs.join(' ')}`);
     await this.db.transaction('rw', this.db.configs, this.db.reglages, this.db.journal, async () => {
+      if (par.role === 'radiologue') {
+        const active = await this.configActive();
+        if (versionDeDepart !== active.meta.version) throw new Error('La configuration active a changé : rechargez les paramètres avant de modifier.');
+        const comparaison = structuredClone(active);
+        for (const r of REGLES_CLINIQUES) {
+          const ancien = lireRegle(active, r.chemin);
+          const nouveau = lireRegle(config, r.chemin);
+          if (nouveau.unite !== ancien.unite) throw new Error('Les unités des règles ne peuvent pas être modifiées.');
+          ecrireRegle(comparaison, r.chemin, nouveau);
+        }
+        if (canonique({ ...comparaison, meta: null, protocolesExamens: null }) !== canonique({ ...config, meta: null, protocolesExamens: null })) {
+          throw new Error('Le radiologue ne peut modifier que les protocoles et règles cliniques autorisés.');
+        }
+        const ancien = active.protocolesExamens?.valeur ?? protocolesInitiaux.protocoles;
+        const identites = (ps: typeof ancien) => ps.map((p) => ({ id: p.id, nom: p.nom, statut: p.statut, concentrationSupposee: p.concentrationSupposee ?? false }));
+        if (config.protocolesExamens && (!config.protocolesExamens.valeur || canonique(identites(ancien)) !== canonique(identites(config.protocolesExamens.valeur)))) {
+          throw new Error('Les protocoles prédéfinis ne peuvent pas être ajoutés, supprimés ou renommés.');
+        }
+        if (active.protocolesExamens && !config.protocolesExamens) throw new Error('Les protocoles ne peuvent pas être supprimés.');
+      }
       if (await this.db.configs.get(config.meta.version)) throw new Error(`La version ${config.meta.version} existe déjà.`);
       await this.db.configs.add({ version: config.meta.version, config, enregistreeLe: maintenant, par });
       await this.db.reglages.put({ cle: 'configActive', valeur: config.meta.version });
@@ -244,10 +289,11 @@ export class Depot {
    * se réécrit pas, ne fait que s'allonger, et toute modification ajoute une ligne au journal).
    */
   async sauverExamen(e: Examen): Promise<void> {
-    await this.db.transaction('rw', this.db.examens, this.db.configs, async () => {
+    await this.db.transaction('rw', this.db.examens, this.db.configs, this.db.reglages, async () => {
       const avant = await this.db.examens.get(e.id);
       if (!(await this.db.configs.get(e.configVersion))) throw new Error(`Configuration ${e.configVersion} inconnue.`);
       if (avant) {
+        if (!avant.dossier.parcoursActualise && await this.db.reglages.get('migrationSpecFinale')) throw new Error('Ancien examen : consultation en lecture seule.');
         const atteintes = atteintesTrace(avant, e);
         if (atteintes.length > 0) throw new Error(`Enregistrement refusé, la trace serait altérée : ${atteintes.join(', ')}.`);
       }

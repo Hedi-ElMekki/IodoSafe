@@ -2,10 +2,10 @@
 import puppeteer from 'puppeteer-core';
 
 const SORTIE = process.argv[2] ?? 'demo.webm';
-const navigateur = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--lang=fr-FR', '--force-device-scale-factor=2'], env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr_FR:fr', LC_ALL: 'fr_FR.UTF-8' } });
+const navigateur = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--lang=fr-FR'], env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr_FR:fr', LC_ALL: 'fr_FR.UTF-8' } });
 await (await navigateur.pages())[0]?.close();
 const page = await navigateur.newPage();
-await page.setViewport({ width: 1600, height: 900, deviceScaleFactor: 2 });
+await page.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1 });
 await page.setExtraHTTPHeaders({ 'Accept-Language': 'fr-FR,fr' });
 const erreurs = [];
 page.on('pageerror', (e) => erreurs.push(String(e)));
@@ -102,10 +102,8 @@ async function defiler(selecteur, y) {
   }, selecteur, y);
 }
 
-// Préparation (hors enregistrement) : base vide.
-await page.goto('http://localhost:4317/', { waitUntil: 'networkidle0' });
-await page.evaluate(() => indexedDB.deleteDatabase('iodosafe-2'));
-await page.reload({ waitUntil: 'networkidle0' });
+// Préparation (hors enregistrement) : Chromium utilise un profil temporaire vide.
+await page.goto(process.env.IODOSAFE_DEMO_URL ?? 'http://localhost:4317/', { waitUntil: 'networkidle0' });
 await attendreTexte('Qui utilise IodoSafe');
 await calque();
 
@@ -147,7 +145,7 @@ try {
   await legende('2', "Nouvel examen : numéro d'examen, jamais le nom du patient");
   await pause(600);
   await taper("Numéro d'examen", '254221');
-  await cliquer('Urgence AVC', 600);
+  await cliquer('Urgence', 600);
   await cliquer('Commencer la saisie', 900);
   await attendreTexte('Fonction rénale');
 
@@ -160,15 +158,19 @@ try {
   await legende('3', 'Créatinine pas encore disponible : on ne retarde pas l’urgence');
   await pause(1600);
   await cliquer('Produit à 370', 900);
-  await legende('3', 'Le volume proposé apparaît : 40 mL à 5 mL/s');
+  await legende('3', 'Le volume proposé apparaît : 50 mL à 5 mL/s · protocole à valider');
   await pause(1800);
   await cliquer('18G', 400);
   await cliquer('Pli du coude', 400);
+  await repondre('Contraste iodé récent', 'Non');
   await legende('3', 'Antécédents : chaque question attend une réponse');
   for (const g of ['Réaction', 'Asthme', 'Maladie cardiaque', 'Autres allergies', 'Pathologie thyroïdienne', 'Insuffisance cardiaque']) await repondre(g, 'Non', 220);
-  await repondre('Pathologie rénale', 'Oui', 350);
+  await repondre('Antécédent rénal', 'Oui', 350);
+  await repondre('Hypertension artérielle', 'Non');
+  await repondre('Diabète', 'Non');
   for (const g of ['Insuffisance rénale aiguë', 'Dialyse', 'Metformine', 'Grossesse']) await repondre(g, 'Non', 220);
   await repondre('Traitement anticoagulant', 'Oui', 600);
+  await repondre('Traitement bêtabloquant', 'Non');
   await defiler('div', 0);
   await pause(500);
   await legende('3', '« Pourquoi cette dose ? » : le calcul pas à pas');
@@ -191,6 +193,12 @@ try {
   await legende('6', 'Injection : préremplie, on ajoute le numéro de lot');
   await pause(1200);
   await taper('Numéro de lot', '24A117');
+  await page.evaluate(() => {
+    const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim() === 'Péremption');
+    const el = l && document.getElementById(l.htmlFor);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2030-12-31');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   await pause(600);
   await cliquer("Enregistrer l'injection", 1000);
   await attendreTexte('Avant de clôturer');
@@ -225,6 +233,7 @@ try {
   await pause(2200);
 
   await carte('IodoSafe propose, le radiologue décide', 'et tout est tracé · prototype pédagogique, non marqué CE', 3000);
+  if ((await page.evaluate(() => document.body.innerText)).includes('ConstraintError')) throw new Error('Erreur IndexedDB affichée à l’écran.');
   console.log('VIDEO OK');
 } catch (e) {
   console.log('ÉCHEC :', e.message);

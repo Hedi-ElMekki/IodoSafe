@@ -76,6 +76,7 @@ export type ActionJournal =
   | 'avis_radiologue'
   | 'validation_preparation'
   | 'injection'
+  | 'complement_injection'
   | 'incident'
   | 'cloture'
   | 'annulation';
@@ -100,8 +101,9 @@ export interface Examen {
   dossier: DossierExamen;
   /** Dernière analyse, refaite à chaque étape avec l'heure de l'étape. */
   analyse: Analyse;
-  preparation: { quand: string; par: Auteur; volumeMl: number; debitMlS: number; malgreRefus: AlerteCouverte[] } | null;
+  preparation: { quand: string; par: Auteur; volumeMl: number; debitMlS: number; malgreRefus: AlerteCouverte[]; motifMalgreRefus?: string } | null;
   injection: Injection | null;
+  complementInjection?: { lot: string; peremption: string; calibre: string; par: Auteur; quand: string };
   avis: AvisRadiologue[];
   incidents: Incident[];
   cloture: { quand: string; par: Auteur } | null;
@@ -194,7 +196,27 @@ export function obstaclesCloture(e: Examen): string[] {
   for (const a of e.analyse.alertes) {
     if (a.clotureSansAvisInterdite && !couverte(e, a)) raisons.push(`${a.titre} : avis du radiologue obligatoire avant la clôture (Q24).`);
   }
+  if (e.dossier.parcoursActualise && e.injection) {
+    if (!e.injection.lot && !e.complementInjection?.lot) raisons.push('Numéro de lot requis avant la clôture.');
+    if (!e.injection.peremption && !e.complementInjection?.peremption) raisons.push('Date de péremption requise avant la clôture.');
+    if (!e.dossier.calibre && !e.complementInjection?.calibre) raisons.push('Calibre du cathéter requis avant la clôture.');
+  }
   return raisons;
+}
+
+/** Complète les données manquantes après injection sans réécrire l'enregistrement initial. */
+export function completerInjection(e: Examen, infos: { lot: string; peremption: string; calibre: string }, par: Auteur, maintenant: string): Examen {
+  exigerDroit(par, 'enregistrer_injection');
+  exigerHeure(maintenant);
+  if (e.statut !== 'injecte' || !e.injection) refuser('Complément possible après enregistrement de l’injection.');
+  if (e.complementInjection) refuser('Le complément de l’injection est déjà enregistré.');
+  const lot = e.injection!.lot ?? infos.lot.trim();
+  const peremption = e.injection!.peremption ?? infos.peremption.trim();
+  const calibre = e.dossier.calibre ?? infos.calibre.trim();
+  if (!lot || !calibre || !estDateSeule(peremption) || lireDate(peremption) === null) refuser('Lot, calibre et date de péremption valides requis.');
+  const complementInjection = { lot, peremption, calibre, par, quand: maintenant };
+  const perime = jourLocal(lireDate(e.injection!.heure)!) > jourLocal(lireDate(peremption)!);
+  return tracer(e, par, maintenant, 'complement_injection', `Complément après injection : lot ${lot}, péremption ${peremption}, cathéter ${calibre}.${perime ? ' PRODUIT PÉRIMÉ le jour de l’injection : à signaler.' : ''}`, { complementInjection });
 }
 
 /** Raisons pour lesquelles la préparation ne peut pas être validée (vide : validation possible). */
@@ -203,6 +225,31 @@ export function obstaclesValidation(e: Examen): string[] {
   if (e.statut !== 'en_cours') raisons.push(`La préparation est déjà validée (statut : ${LIBELLES_STATUT[e.statut]}).`);
   if (!e.analyse.dose.calculee && e.dossier.choix === null) {
     raisons.push('Aucune dose proposée : saisir le volume et le débit choisis.');
+  }
+  if (e.dossier.parcoursActualise) {
+    const p = e.dossier.patient;
+    if (p.ageAns === null || !Number.isFinite(p.ageAns) || p.ageAns < 0 || !Number.isInteger(p.ageAns)) raisons.push('Âge entier requis avant la préparation.');
+    if (!estPositif(p.poidsKg)) raisons.push('Poids requis avant la préparation.');
+    if (!p.sexe) raisons.push('Sexe requis avant la préparation.');
+    if (!e.dossier.produitId) raisons.push('Produit requis avant la préparation.');
+    if (e.dossier.creatinine.valeur !== null && !e.dossier.creatinine.dateDosage) raisons.push('Date du dosage requise si la créatinine est renseignée.');
+    if (e.mode === 'programme' && !e.dossier.calibre) raisons.push('Calibre du cathéter requis en mode programmé.');
+    if (e.mode === 'urgence') {
+      const securite = ['reactionContraste', 'autresAllergies', 'anticoagulation'] as const;
+      const manquants = securite.some((cle) => e.dossier.antecedents[cle] == null && !e.dossier.antecedentsInconnus?.includes(cle));
+      const grossesseAbsente = p.sexe !== 'M' && e.dossier.antecedents.grossessePossible === null && !e.dossier.antecedentsInconnus?.includes('grossessePossible');
+      if (manquants || grossesseAbsente) raisons.push('Renseigner les informations de sécurité obligatoires ou confirmer « Inconnu ».');
+    }
+    if (e.mode === 'programme') {
+      if (e.analyse.dfg.formule === 'Schwartz révisée' && !estPositif(p.tailleCm)) raisons.push('Taille de l’enfant requise en mode programmé.');
+      if (!estPositif(e.dossier.creatinine.valeur) || !e.dossier.creatinine.dateDosage) raisons.push('Créatinine et date de dosage requises en mode programmé.');
+      if (e.analyse.alertes.some((a) => ['CREATININE_PERIMEE', 'DATE_DOSAGE_INVALIDE', 'DATE_DOSAGE_FUTURE'].includes(a.code))) raisons.push('Un dosage de créatinine valide est requis en mode programmé.');
+      const ant = e.dossier.antecedents;
+      const requis = ['reactionContraste', 'autresAllergies', 'asthme', 'thyroide', 'metformine', 'anticoagulation', 'betabloquant', 'antecedentRenal', 'hta', 'diabete', 'dialyse', 'insuffisanceRenaleAigue', 'insuffisanceCardiaque'] as const;
+      const absents = requis.filter((cle) => ant[cle] == null && !e.dossier.antecedentsInconnus?.includes(cle));
+      const grossesseAbsente = p.sexe !== 'M' && ant.grossessePossible === null && !e.dossier.antecedentsInconnus?.includes('grossessePossible');
+      if (absents.length || grossesseAbsente) raisons.push('Renseigner les antécédents obligatoires ou confirmer « Inconnu » lorsqu’il est proposé.');
+    }
   }
   for (const a of e.analyse.alertes) {
     if (a.gravite !== 'bloquant') continue;
@@ -318,7 +365,7 @@ export function validerPreparation(
   maintenant: string,
   config: ConfigClinique,
   /** Le manipulateur confirme poursuivre malgré un refus du radiologue (décision a). */
-  confirmations: { malgreRefus?: boolean } = {},
+  confirmations: { malgreRefus?: boolean; motifMalgreRefus?: string } = {},
 ): Examen {
   exigerDroit(par, 'valider_preparation');
   exigerHeure(maintenant);
@@ -330,20 +377,29 @@ export function validerPreparation(
   const dossier: DossierExamen = { ...e.dossier, choix: retenu, maintenant };
   const avecChoix: Examen = { ...e, dossier, analyse: analyserA(dossier, maintenant, config) };
   const raisons = obstaclesValidation(avecChoix);
+  if (e.dossier.parcoursActualise) {
+    const autre = e.dossier.produitAutre;
+    const produitValide = e.dossier.produitId === 'autre'
+      ? !!autre && !!autre.nom.trim() && estPositif(autre.concentrationMgIParMl)
+      : (config.produits.valeur ?? []).some((p) => p.id === e.dossier.produitId);
+    if (!produitValide) raisons.push('Produit et concentration valides requis avant la préparation.');
+  }
   if (retenu === null) raisons.push('Volume et débit à saisir.');
   else if (!estPositif(retenu.volumeMl) || !estPositif(retenu.debitMlS)) raisons.push('Volume ou débit choisi invalide.');
   const malgreRefus = refusAConfirmer(avecChoix, lireDate(maintenant)!);
   if (malgreRefus.length > 0 && !confirmations.malgreRefus) {
     raisons.push(`Avis défavorable du radiologue (${malgreRefus.map((c) => c.titre).join(', ')}) : confirmer « poursuivre malgré l'avis défavorable ».`);
   }
+  const motifMalgreRefus = confirmations.motifMalgreRefus?.trim() ?? '';
+  if (malgreRefus.length > 0 && !motifMalgreRefus) raisons.push('Motif requis pour poursuivre malgré l’avis défavorable.');
   if (raisons.length > 0) refuser(...raisons);
   const { volumeMl, debitMlS } = retenu!;
   const attente = avisEnAttente(avecChoix);
   return tracer(avecChoix, par, maintenant, 'validation_preparation',
     `Préparation validée : ${volumeMl} mL à ${debitMlS} mL/s.` +
       (attente.length > 0 ? ` Avis du radiologue en attente : ${attente.map((x) => x.titre).join(', ')}.` : '') +
-      (malgreRefus.length > 0 ? texteMalgre(malgreRefus) : ''),
-    { statut: 'prepare', preparation: { quand: maintenant, par, volumeMl, debitMlS, malgreRefus } });
+      (malgreRefus.length > 0 ? `${texteMalgre(malgreRefus)} Motif : ${motifMalgreRefus}` : ''),
+    { statut: 'prepare', preparation: { quand: maintenant, par, volumeMl, debitMlS, malgreRefus, ...(malgreRefus.length > 0 ? { motifMalgreRefus } : {}) } });
 }
 
 /**
@@ -352,7 +408,7 @@ export function validerPreparation(
  */
 export function enregistrerInjection(
   e: Examen,
-  inj: { heure: string; volumeMl: number; debitMlS: number; lot: string | null; peremption: string | null; malgreRefus?: boolean },
+  inj: { heure: string; volumeMl: number; debitMlS: number; lot: string | null; peremption: string | null; malgreRefus?: boolean; motifMalgreRefus?: string },
   par: Auteur,
   maintenant: string,
   config: ConfigClinique,
@@ -368,7 +424,8 @@ export function enregistrerInjection(
   // Programmé : l'injection suit la validation (et donc l'accord du radiologue). En urgence, une heure
   // antérieure reste permise (la saisie peut suivre l'injection) ; les avis sont alors datés par
   // rapport à l'heure déclarée (momentReel).
-  else if (e.mode === 'programme' && heure < lireDate(e.preparation!.quand)!) {
+  // Le formulaire ne saisit que les minutes : une injection dans la minute de validation est possible.
+  else if (e.mode === 'programme' && heure < (() => { const debut = lireDate(e.preparation!.quand)!; debut.setSeconds(0, 0); return debut; })()) {
     raisons.push("L'heure d'injection précède la validation de la préparation.");
   }
   if (!estPositif(inj.volumeMl)) raisons.push('Volume injecté invalide.');
@@ -381,6 +438,8 @@ export function enregistrerInjection(
   if (malgreRefus.length > 0 && !inj.malgreRefus) {
     raisons.push(`Avis défavorable du radiologue avant l'injection (${malgreRefus.map((c) => c.titre).join(', ')}) : confirmer « injecté malgré l'avis défavorable ».`);
   }
+  const motifMalgreRefus = inj.motifMalgreRefus?.trim() ?? '';
+  if (malgreRefus.length > 0 && !motifMalgreRefus) raisons.push('Motif requis pour injecter malgré l’avis défavorable.');
   if (raisons.length > 0) refuser(...raisons);
 
   const lot = inj.lot?.trim() || null;
@@ -394,7 +453,7 @@ export function enregistrerInjection(
   return tracer(e, par, maintenant, 'injection',
     `Injection enregistrée : ${inj.volumeMl} mL à ${inj.debitMlS} mL/s, lot ${lot ?? '—'}.` +
       (signalements.length > 0 ? ` Signalé : ${signalements.join(', ')}.` : '') +
-      (malgreRefus.length > 0 ? texteMalgre(malgreRefus) : ''),
+      (malgreRefus.length > 0 ? `${texteMalgre(malgreRefus)} Motif : ${motifMalgreRefus}` : ''),
     { statut: 'injecte', dossier, analyse: analyserA(dossier, maintenant, config), injection });
 }
 

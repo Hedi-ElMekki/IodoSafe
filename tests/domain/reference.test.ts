@@ -93,9 +93,9 @@ describe('Injection = référence Python', () => {
     proche(i.debitMlS, k.debit);
     expect(i.limitePar).toBe(k.limite);
     proche(i.dureeBolusS, k.duree_bolus);
-    proche(i.serumMl, k.serum);
-    proche(i.dureeSerumS, k.duree_serum);
-    proche(i.delaiAcquisitionS, k.delai);
+    proche(i.serumMl!, k.serum);
+    proche(i.dureeSerumS!, k.duree_serum);
+    proche(i.delaiAcquisitionS!, k.delai);
     expect(i.positionDebit).toBe(k.position_debit);
   });
 });

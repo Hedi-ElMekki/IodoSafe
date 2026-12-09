@@ -2,7 +2,7 @@
 // Choix phase 1 : la table des débits par cathéter et le débit « veines fragiles » sont vides tant que
 // le service ne les a pas renseignés (Q15, Q26) ; on signale alors l'absence, sans inventer de valeur.
 
-import type { ConfigClinique } from '../config/types';
+import type { ConfigClinique, ProtocoleExamen } from '../config/types';
 import { DECIMALES as D } from './affichage';
 import { comparer, estPositif, fr, position } from './nombres';
 import type { Position } from './types';
@@ -18,9 +18,9 @@ export interface PropositionInjection {
   /** Position du débit retenu dans la fourchette du protocole. */
   positionDebit: Position;
   dureeBolusS: number;
-  serumMl: number;
-  dureeSerumS: number;
-  delaiAcquisitionS: number;
+  serumMl: number | null;
+  dureeSerumS: number | null;
+  delaiAcquisitionS: number | null;
   detail: string[];
 }
 
@@ -31,14 +31,15 @@ export function dureeBolusS(volume: number, debitMlS: number): number {
 
 /** Propose débit, rinçage et délai pour un volume de contraste donné. */
 export function proposerInjection(
-  e: { volumeMl: number; calibre: string | null; veinesFragiles: boolean },
+  e: { volumeMl: number; calibre: string | null; veinesFragiles: boolean; protocole?: ProtocoleExamen },
   config: ConfigClinique,
 ): PropositionInjection | null {
   // Volume invalide (absent, nul, négatif) : pas de proposition, plutôt qu'une durée absurde.
   if (!estPositif(e.volumeMl)) return null;
   const pr = config.protocoleAvc;
+  if (e.protocole && (e.protocole.debitProposeMlS === null || e.protocole.debitMlS === null)) return null;
   const detail: string[] = [];
-  let debit = pr.debitProposeMlS.valeur!;
+  let debit = e.protocole?.debitProposeMlS ?? pr.debitProposeMlS.valeur!;
   let limitePar: PropositionInjection['limitePar'] = 'protocole';
   detail.push(`Débit proposé par le protocole : ${fr(debit, D.debitMlS)} mL/s`);
 
@@ -66,21 +67,22 @@ export function proposerInjection(
   }
 
   const duree = dureeBolusS(e.volumeMl, debit);
-  const serum = pr.serumProposeMl.valeur!;
+  const perfusion = !e.protocole || e.protocole.id === 'perfusion';
+  const serum = perfusion ? pr.serumProposeMl.valeur! : null;
   detail.push(`Durée du bolus = ${fr(e.volumeMl, D.volumeMl)} mL ÷ ${fr(debit, D.debitMlS)} mL/s = ${fr(duree, D.dureeS)} s`);
   // §7.2 : le sérum de rinçage est injecté au même débit que le contraste.
-  detail.push(`Rinçage : ${serum} mL au même débit (${fr(serum / debit, D.dureeS)} s)`);
+  if (serum !== null) detail.push(`Rinçage : ${serum} mL au même débit (${fr(serum / debit, D.dureeS)} s)`);
 
   return {
     debitMlS: debit,
     limitePar,
     capaciteCatheterInconnue: maxCatheter === null,
     debitReduitNonConfigure: e.veinesFragiles && maxFragiles === null,
-    positionDebit: position(debit, pr.debitMlS.valeur!),
+    positionDebit: position(debit, e.protocole?.debitMlS ?? pr.debitMlS.valeur!),
     dureeBolusS: duree,
     serumMl: serum,
-    dureeSerumS: serum / debit,
-    delaiAcquisitionS: pr.delaiProposeS.valeur!,
+    dureeSerumS: serum === null ? null : serum / debit,
+    delaiAcquisitionS: perfusion ? pr.delaiProposeS.valeur! : null,
     detail,
   };
 }

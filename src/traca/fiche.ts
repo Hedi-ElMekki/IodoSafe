@@ -10,6 +10,7 @@ import type { Alerte, Voie } from '../domain/alertes';
 import { DECIMALES as D } from '../domain/affichage';
 import { LIBELLES_UNITE } from '../domain/creatinine';
 import { doseGI, trouverProduit } from '../domain/dose';
+import { jourLocal, lireDate } from '../domain/dates';
 import { ecartPct } from '../domain/ecart';
 import { comparer, fr } from '../domain/nombres';
 import { LIBELLES_ROLE } from './comptes';
@@ -81,7 +82,7 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
   const d = e.dossier;
   const a = e.analyse;
   const p = d.patient;
-  const produit = trouverProduit(d.produitId, config);
+  const produit = d.produitId === 'autre' ? d.produitAutre ?? null : trouverProduit(d.produitId, config);
   const conc = produit?.concentrationMgIParMl ?? null;
   const aFaire: string[] = [];
 
@@ -102,8 +103,9 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
   const creat = d.creatinine;
   const unite = LIBELLES_UNITE[config.creatinine.uniteLaboratoire.valeur!];
   const patient: Ligne[] = [
+    ...(d.protocole ? [{ libelle: 'Type d’examen', valeur: `${d.protocole.nom} — protocole à valider`, signale: true }] : []),
     { libelle: 'Âge', valeur: p.ageAns === null ? NR : `${fr(p.ageAns, D.ageAns)} ans`, signale: p.ageAns === null },
-    { libelle: 'Poids', valeur: p.poidsKg === null ? NR : `${fr(p.poidsKg, D.poidsKg)} kg`, signale: p.poidsKg === null },
+    { libelle: 'Poids', valeur: p.poidsKg === null ? NR : `${fr(p.poidsKg, D.poidsKg)} kg${d.poidsEstime ? ' (estimé)' : ''}`, signale: p.poidsKg === null || d.poidsEstime },
     { libelle: 'Taille', valeur: p.tailleCm === null ? NR : `${fr(p.tailleCm, D.tailleCm)} cm` },
     { libelle: 'Sexe', valeur: p.sexe === null ? NR : p.sexe === 'F' ? 'Femme' : 'Homme' },
     {
@@ -126,34 +128,48 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
   ];
 
   const ant = d.antecedents;
+  const reponse = (cle: string, v: boolean | null | undefined) => d.antecedentsInconnus?.includes(cle) ? 'Inconnu (confirmé)' : ouiNon(v ?? null);
   const antecedents: Ligne[] = [
     // Q25 : l'anticoagulation est reportée sur la fiche pour l'équipe de thrombolyse.
-    { libelle: 'Anticoagulation', valeur: ouiNon(ant.anticoagulation), signale: ant.anticoagulation !== false },
-    { libelle: 'Réaction antérieure au contraste', valeur: ouiNon(ant.reactionContraste), signale: ant.reactionContraste !== false },
-    { libelle: 'Grossesse possible', valeur: p.sexe === 'M' && ant.grossessePossible === null ? 'Sans objet' : ouiNon(ant.grossessePossible) },
+    { libelle: 'Anticoagulation', valeur: reponse('anticoagulation', ant.anticoagulation), signale: ant.anticoagulation !== false },
+    { libelle: 'Réaction antérieure au contraste', valeur: reponse('reactionContraste', ant.reactionContraste), signale: ant.reactionContraste !== false },
+    { libelle: 'Grossesse possible', valeur: p.sexe === 'M' && ant.grossessePossible === null ? 'Sans objet' : reponse('grossessePossible', ant.grossessePossible) },
     { libelle: 'Asthme', valeur: ouiNon(ant.asthme) },
     { libelle: 'Maladie cardiaque sévère', valeur: ouiNon(ant.maladieCardiaqueSevere) },
-    { libelle: 'Autres allergies', valeur: ouiNon(ant.autresAllergies) },
+    { libelle: 'Autres allergies', valeur: reponse('autresAllergies', ant.autresAllergies) },
     { libelle: 'Thyroïde', valeur: ouiNon(ant.thyroide) },
     { libelle: 'Insuffisance cardiaque', valeur: ouiNon(ant.insuffisanceCardiaque) },
     { libelle: 'Pathologie rénale, HTA ou diabète', valeur: ouiNon(ant.pathologieRenaleHtaDiabete) },
     { libelle: 'Insuffisance rénale aiguë', valeur: ouiNon(ant.insuffisanceRenaleAigue) },
     { libelle: 'Dialyse', valeur: ouiNon(ant.dialyse) },
     { libelle: 'Metformine', valeur: ouiNon(ant.metformine) },
-    { libelle: 'Dernier contraste iodé', valeur: d.dernierContraste ?? 'aucun signalé' },
+    { libelle: 'Bêtabloquant', valeur: reponse('betabloquant', ant.betabloquant), signale: ant.betabloquant !== false },
+    ...(d.parcoursActualise ? [
+      { libelle: 'Antécédent rénal', valeur: ouiNon(ant.antecedentRenal ?? null) },
+      { libelle: 'Hypertension artérielle', valeur: ouiNon(ant.hta ?? null) },
+      { libelle: 'Diabète', valeur: ouiNon(ant.diabete ?? null) },
+      { libelle: 'Autres traitements', valeur: d.autresTraitements?.trim() || NR },
+    ] : []),
+    { libelle: 'Dernier contraste iodé', valeur: d.dernierContraste ?? (d.parcoursActualise ? (d.contrasteRecent === false ? 'Aucun signalé' : NR) : 'aucun signalé') },
   ];
 
   const inj = e.injection;
-  if (inj && inj.lot === null) aFaire.push('Numéro de lot non renseigné.');
-  if (inj?.perime) aFaire.push('Produit périmé le jour de l’injection : à signaler.');
+  const lot = inj?.lot ?? e.complementInjection?.lot ?? null;
+  const peremption = inj?.peremption ?? e.complementInjection?.peremption ?? null;
+  const datePeremption = lireDate(peremption);
+  const dateInjection = lireDate(inj?.heure ?? null);
+  const perime = !!dateInjection && !!datePeremption && jourLocal(dateInjection) > jourLocal(datePeremption);
+  if (inj && lot === null) aFaire.push('Numéro de lot non renseigné.');
+  if (perime) aFaire.push('Produit périmé le jour de l’injection : à signaler.');
   const produitLignes: Ligne[] = [
     { libelle: 'Produit', valeur: produit ? `${produit.nom} (${produit.concentrationMgIParMl} mgI/mL)` : `inconnu (${d.produitId})`, signale: !produit },
-    { libelle: 'Lot', valeur: inj ? inj.lot ?? NR : 'à saisir à l’injection', signale: !!inj && inj.lot === null },
+    { libelle: 'Lot', valeur: inj ? lot ?? NR : 'à saisir à l’injection', signale: !!inj && lot === null },
     {
       libelle: 'Péremption',
-      valeur: inj?.peremption ? `${inj.peremption}${inj.perime ? ' — PÉRIMÉ le jour de l’injection' : ''}` : NR,
-      signale: !!inj?.perime,
+      valeur: peremption ? `${peremption}${perime ? ' — PÉRIMÉ le jour de l’injection' : ''}` : NR,
+      signale: perime,
     },
+    ...(e.complementInjection ? [{ libelle: 'Calibre complété', valeur: e.complementInjection.calibre }] : []),
   ];
 
   // Doses : proposée, choisie, injectée, en mL et en gI (Q11 : la référence est l'iode).
@@ -177,7 +193,7 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
     if (a.injection) {
       doses.push({
         libelle: 'Injection proposée',
-        valeur: `${fr(a.injection.debitMlS, D.debitMlS)} mL/s ; sérum ${a.injection.serumMl} mL ; délai ${a.injection.delaiAcquisitionS} s${demoInjection ? DEMO : ''}`,
+        valeur: `${fr(a.injection.debitMlS, D.debitMlS)} mL/s${a.injection.serumMl === null ? '' : ` ; sérum ${a.injection.serumMl} mL`}${a.injection.delaiAcquisitionS === null ? '' : ` ; délai ${a.injection.delaiAcquisitionS} s`}${demoInjection ? DEMO : ''}`,
         signale: demoInjection,
       });
     }
@@ -253,7 +269,7 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
   return {
     avertissement: AVERTISSEMENT_PROTOTYPE,
     numeroExamen: e.numeroExamen,
-    mode: e.mode === 'urgence' ? 'Urgence AVC' : 'Programmé',
+    mode: e.mode === 'urgence' ? (!e.dossier.protocole || e.dossier.protocole.id === 'perfusion' ? 'Urgence AVC' : 'Urgence') : 'Programmé',
     statut: LIBELLES_STATUT[e.statut],
     provisoire: e.statut !== 'cloture' && e.statut !== 'annule',
     configuration,

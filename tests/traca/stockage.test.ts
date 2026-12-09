@@ -3,6 +3,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nouvelleVersion } from '../../src/config/config';
+import protocolesInitiaux from '../../src/config/protocoles-initiaux.json';
+import type { ProtocoleExamen } from '../../src/config/types';
 import { COMPTES_DEMO, ErreurDroit, auteurDe } from '../../src/traca/comptes';
 import { ajouterIncident, cloturer, creerExamen, enregistrerAvis, enregistrerInjection, validerPreparation } from '../../src/traca/examen';
 import { lireSauvegarde, sauvegardeJson } from '../../src/traca/exports';
@@ -25,6 +27,27 @@ const compteDe = async (role: string) => (await depot.listerComptes()).find((c) 
 const pinDe = (role: string) => COMPTES_DEMO.find((c) => c.role === role)!.pin;
 
 describe('Premier lancement', () => {
+  it('supporte deux initialisations et mises à jour simultanées', async () => {
+    const autre = new Depot(`concurrence-${++n}`);
+    try {
+      await Promise.all([autre.initialiser(T0), autre.initialiser(T0)]);
+      await Promise.all([autre.activerSpecificationsFinales(T0), autre.activerSpecificationsFinales(T0)]);
+      expect(await autre.versions()).toEqual(['1.0.0', '1.0.1']);
+      expect(await autre.listerComptes()).toHaveLength(3);
+    } finally { await autre.db.delete(); }
+  });
+  it('active une seule fois les nouvelles spécifications sans écraser l’ancienne configuration', async () => {
+    const ancien = nouvelExamen('urgence');
+    await depot.sauverExamen(ancien);
+    await depot.activerSpecificationsFinales(T0);
+    expect((await depot.configActive()).egfr.formuleAdulte.valeur).toBe('2021');
+    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(7);
+    expect((await depot.config('1.0.0'))?.egfr.formuleAdulte.valeur).toBe('2009');
+    await depot.activerSpecificationsFinales(T0);
+    expect(await depot.versions()).toEqual(['1.0.0', '1.0.1']);
+    expect((await depot.lireExamen(ancien.id))?.numeroExamen).toBe(ancien.numeroExamen);
+    await expect(depot.sauverExamen(ajouterIncident(ancien, 'test', MANIP, apres(3)))).rejects.toThrow('lecture seule');
+  });
   it("n'utilise pas le nom de base de la V1 (« iodosafe », structure différente sur la même adresse)", () => {
     expect(NOM_BASE).not.toBe('iodosafe');
     expect(new Depot().db.name).toBe(NOM_BASE);
@@ -149,6 +172,68 @@ describe('Configuration versionnée', () => {
     await expect(depot.enregistrerConfig(modifiee(), REFERENT, T0)).rejects.toThrow('existe déjà');
     const invalide = { ...modifiee(), meta: { ...modifiee().meta, version: '1.0.2', auteur: '' } };
     await expect(depot.enregistrerConfig(invalide, REFERENT, T0)).rejects.toThrow('refusée');
+  });
+
+  it('autorise le radiologue à versionner les protocoles sans modifier les anciennes configurations', async () => {
+    const modifiee = structuredClone(config);
+    modifiee.protocolesExamens = { valeur: structuredClone(protocolesInitiaux.protocoles) as ProtocoleExamen[], unite: '', statut: 'a_valider', origine: protocolesInitiaux.origine };
+    const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Protocoles', date: '2026-11-11' }).config!;
+    await expect(depot.enregistrerConfig(v, MANIP, T0)).rejects.toThrow(ErreurDroit);
+    await depot.enregistrerConfig(v, RADIO, T0, config.meta.version);
+    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(7);
+    expect((await depot.config('1.0.0'))?.protocolesExamens).toBeUndefined();
+    expect((await depot.journalApp()).at(-1)?.par).toEqual(RADIO);
+    await expect(depot.enregistrerConfig({ ...v, meta: { ...v.meta, version: '1.0.2' } }, RADIO, T0, '1.0.0')).rejects.toThrow('configuration active a changé');
+  });
+
+  it('exporte et valide une sauvegarde avec protocole versionné', async () => {
+    await depot.activerSpecificationsFinales(T0);
+    const active = await depot.configActive();
+    const d = dossier('urgence', (x) => { x.parcoursActualise = true; x.contrasteRecent = false; x.protocole = structuredClone(active.protocolesExamens!.valeur!.find((p) => p.id === 'perfusion')!); });
+    const e = creerExamen({ id: 'nouveau', numeroExamen: 'TEST', dossier: d }, MANIP, T0, active);
+    await depot.sauverExamen(e);
+    const fichier = sauvegardeJson([e], await depot.toutesConfigs(), MANIP, T0);
+    expect(lireSauvegarde(fichier, new Set()).erreurs).toEqual([]);
+    const falsifie = JSON.parse(fichier);
+    falsifie.examens[0].dossier.protocole.volumeMl.min = 999;
+    expect(lireSauvegarde(JSON.stringify(falsifie), new Set()).erreurs.join(' ')).toMatch('protocole différent');
+  });
+
+  it('interdit au radiologue de modifier d’autres réglages ou l’identité des protocoles', async () => {
+    const modifiee = structuredClone(config);
+    modifiee.protocolesExamens = { valeur: structuredClone(protocolesInitiaux.protocoles) as ProtocoleExamen[], unite: '', statut: 'a_valider', origine: protocolesInitiaux.origine };
+    modifiee.creatinine.umolLParMgDl.valeur = 89;
+    const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Test', date: '2026-11-11' }).config!;
+    await expect(depot.enregistrerConfig(v, RADIO, T0, '1.0.0')).rejects.toThrow('que les protocoles');
+    modifiee.creatinine.umolLParMgDl.valeur = config.creatinine.umolLParMgDl.valeur;
+    modifiee.protocolesExamens.valeur![0].nom = 'Autre examen';
+    const renommee = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Test', date: '2026-11-11' }).config!;
+    await expect(depot.enregistrerConfig(renommee, RADIO, T0, '1.0.0')).rejects.toThrow('renommés');
+  });
+
+  it('versionne une règle clinique autorisée, conserve l’ancienne valeur et refuse un changement d’unité', async () => {
+    const modifiee = structuredClone(config);
+    modifiee.renal.seuilVeineuxOuSecondPassage.valeur = 29;
+    modifiee.renal.seuilVeineuxOuSecondPassage.statut = 'a_valider';
+    modifiee.renal.seuilVeineuxOuSecondPassage.origine = 'Protocole du service à vérifier';
+    const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Seuil', date: '2026-11-11' }).config!;
+    await depot.enregistrerConfig(v, RADIO, T0, '1.0.0');
+    expect((await depot.configActive()).renal.seuilVeineuxOuSecondPassage.valeur).toBe(29);
+    expect((await depot.config('1.0.0'))?.renal.seuilVeineuxOuSecondPassage.valeur).toBe(config.renal.seuilVeineuxOuSecondPassage.valeur);
+    const modifiee2 = structuredClone(v);
+    modifiee2.meta.version = '1.0.2';
+    modifiee2.renal.seuilVeineuxOuSecondPassage.unite = 'autre';
+    await expect(depot.enregistrerConfig(modifiee2, RADIO, T0, '1.0.1')).rejects.toThrow('unités');
+  });
+
+  it('accepte un débit de cathéter documenté sans modifier le calibre historique', async () => {
+    const modifiee = structuredClone(config);
+    modifiee.catheter.debitMaxMlSParCalibre.valeur!['18G'] = 4;
+    modifiee.catheter.debitMaxMlSParCalibre.origine = 'Notice fictive de test';
+    const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Cathéter', date: '2026-11-11' }).config!;
+    await depot.enregistrerConfig(v, RADIO, T0, '1.0.0');
+    expect((await depot.configActive()).catheter.debitMaxMlSParCalibre.valeur!['18G']).toBe(4);
+    expect((await depot.config('1.0.0'))?.catheter.debitMaxMlSParCalibre.valeur!['18G']).toBeNull();
   });
 });
 

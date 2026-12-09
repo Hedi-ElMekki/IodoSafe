@@ -10,7 +10,7 @@
 // sont des déductions (le document ne les écrit pas mot pour mot) portent « déduction, à valider ».
 // Fonctions pures : la date « maintenant » est passée en argument.
 
-import type { ConfigClinique } from '../config/types';
+import type { ConfigClinique, Produit, ProtocoleExamen } from '../config/types';
 import { DECIMALES as D } from './affichage';
 import { ajouterJours, ajouterMois, estDateSeule, finDuJour, heuresEntre, jourLocal, lireDate } from './dates';
 import { type PropositionDose, doseGI, proposerDose } from './dose';
@@ -30,10 +30,14 @@ export type Gravite = 'bloquant' | 'attention' | 'info';
 type OuiNon = boolean | null;
 
 export interface DossierExamen {
+  /** Les dossiers créés avec le nouveau parcours n'utilisent pas de protocole pédiatrique automatique. */
+  parcoursActualise?: boolean;
+  protocole?: ProtocoleExamen;
   mode: Mode;
   /** Date et heure de l'analyse (ISO). */
   maintenant: string;
   patient: { ageAns: number | null; poidsKg: number | null; tailleCm: number | null; sexe: Sexe | null };
+  poidsEstime?: boolean;
   creatinine: {
     /** Dans l'unité du laboratoire (configuration). */
     valeur: number | null;
@@ -60,10 +64,20 @@ export interface DossierExamen {
     grossessePossible: OuiNon;
     /** Saisie et affichée, sans alerte (Q25). */
     anticoagulation: OuiNon;
+    /** Absent des anciens dossiers. */
+    betabloquant?: OuiNon;
+    antecedentRenal?: OuiNon;
+    hta?: OuiNon;
+    diabete?: OuiNon;
   };
+  autresTraitements?: string;
+  /** Réponses « inconnu » explicitement confirmées, distinctes d'un champ laissé vide. */
+  antecedentsInconnus?: string[];
   /** Dernière injection de contraste iodé (AAAA-MM-JJ si l'heure est inconnue, sinon date-heure ISO). */
   dernierContraste: string | null;
+  contrasteRecent?: OuiNon;
   produitId: string;
+  produitAutre?: Produit | null;
   calibre: string | null;
   /** Site de ponction (§10.1 « état de la voie veineuse ») ; facultatif. */
   sitePonction: SitePonction | null;
@@ -93,6 +107,13 @@ export const CODES_ALERTE = [
   'GROSSESSE_POSSIBLE',
   'GROSSESSE_NON_RENSEIGNEE',
   'THYROIDE',
+  'BETABLOQUANT',
+  'BETABLOQUANT_NON_RENSEIGNE',
+  'CONCENTRATION_INSUFFISANTE',
+  'PRODUIT_AUTRE',
+  'ANTECEDENT_SECURITE_INCONNU',
+  'CONTRASTE_NON_RENSEIGNE',
+  'SITE_NON_RENSEIGNE',
   'RISQUE_RENAL',
   'FONCTION_RENALE_NON_EVALUEE',
   'DOSAGE_A_PROPOSER',
@@ -152,6 +173,8 @@ export interface Analyse {
   /** Proposée quand le patient est à risque rénal (§8.1). */
   hydratation: Hydratation | null;
   patientARisqueRenal: boolean;
+  /** Définition provisoire issue des règles R01, R02, R05, R08, R09, R10 et R15. */
+  patientARisqueProvisoire: boolean;
   alertes: Alerte[];
   exigences: {
     /** Au moins une alerte « bloquant » : le manipulateur ne peut pas valider seul (programmé uniquement). */
@@ -190,7 +213,7 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   const avisRequis = (code: CodeAlerte, titre: string, message: string, regle: string, source: string, clotureInterdite = false) =>
     alertes.push({
       code,
-      gravite: urgence ? 'attention' : 'bloquant',
+      gravite: urgence || (d.parcoursActualise && (code === 'RISQUE_RENAL' || code === 'THYROIDE')) ? 'attention' : 'bloquant',
       titre,
       message: urgence ? `${message} Urgence : ne pas retarder l'examen, avis du radiologue à enregistrer après coup.` : message,
       regle,
@@ -209,17 +232,20 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
 
   // ---------- Calculs ----------
   const dfg = calculerDfg({ ageAns: p.ageAns, sexe: p.sexe, tailleCm: p.tailleCm, creatinine: d.creatinine.valeur }, config);
-  const dose = proposerDose({ ageAns: p.ageAns, poidsKg: p.poidsKg, produitId: d.produitId }, config);
+  const dose = proposerDose({ ageAns: p.ageAns, poidsKg: p.poidsKg, produitId: d.produitId, produitAutre: d.produitAutre, sansPropositionPediatrique: d.parcoursActualise === true, protocole: d.protocole }, config);
   // Le volume et le débit choisis sont contrôlés séparément : un débit invalide ne doit pas masquer
   // un écart sur le volume (vérification n° 2).
   const volumeChoisi = d.choix !== null && estPositif(d.choix.volumeMl) ? d.choix.volumeMl : null;
   const debitChoisi = d.choix !== null && estPositif(d.choix.debitMlS) ? d.choix.debitMlS : null;
   const volumeInjecte = d.injecte !== null && estPositif(d.injecte.volumeMl) ? d.injecte.volumeMl : null;
   const injection = dose.calculee
-    ? proposerInjection({ volumeMl: volumeChoisi ?? dose.volumeMl, calibre: d.calibre, veinesFragiles: d.veinesFragiles }, config)
+    ? proposerInjection({ volumeMl: volumeChoisi ?? dose.volumeMl, calibre: d.calibre, veinesFragiles: d.veinesFragiles, protocole: d.protocole }, config)
     : null;
 
   // ---------- Données du patient (§9.4, §10.2) ----------
+  if (d.produitId === 'autre') {
+    ajouter('PRODUIT_AUTRE', 'attention', 'Autre produit saisi', 'Vérifier le nom et la concentration du produit avant l’injection.', 'Produit saisi manuellement', 'Réponses de l’équipe §11.2');
+  }
   if (!dose.calculee) {
     const raisons: Record<typeof dose.raison, [CodeAlerte, string, string]> = {
       age_absent: ['AGE_MANQUANT', 'Âge manquant', "L'âge est nécessaire pour choisir la dose (adulte ou pédiatrique) et la formule de l'eDFG."],
@@ -227,6 +253,7 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
       poids_absent: ['POIDS_MANQUANT', 'Poids manquant', 'Le poids est nécessaire au calcul de la dose.'],
       poids_invalide: ['POIDS_MANQUANT', 'Poids invalide', "Le poids saisi n'est pas valide."],
       produit_inconnu: ['PRODUIT_INCONNU', 'Produit inconnu', "Le produit choisi n'est pas dans la configuration."],
+      protocole_incomplet: ['DOSE_PEDIATRIQUE_NON_CONFIGUREE', 'Protocole incomplet', 'Le volume doit être défini avec le radiologue.'],
       dose_pediatrique_non_configuree: [
         'DOSE_PEDIATRIQUE_NON_CONFIGUREE',
         'Dose pédiatrique non configurée',
@@ -234,7 +261,9 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
       ],
     };
     const [code, titre, message] = raisons[dose.raison];
-    manquant(code, titre, `${message} Aucune dose n'est proposée.`, 'Dose non calculable', '§9.4, §10.1');
+    if (d.parcoursActualise && dose.raison === 'dose_pediatrique_non_configuree') {
+      avisRequis(code, titre, 'Protocole pédiatrique non validé : volume et débit à définir avec le radiologue.', 'Protocole pédiatrique à valider', 'Décision de l’équipe — protocole pédiatrique à valider');
+    } else manquant(code, titre, `${message} Aucune dose n'est proposée.`, 'Dose non calculable', '§9.4, §10.1');
   }
 
   const plagePoids = config.patient.poidsValideKg.valeur;
@@ -250,16 +279,22 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   }
 
   // ---------- Dose et volume (§7.3, §10.2) ----------
+  const produitChoisi = d.produitId === 'autre' ? d.produitAutre : config.produits.valeur?.find((x) => x.id === d.produitId);
+  if (d.protocole && produitChoisi && estPositif(produitChoisi.concentrationMgIParMl) && produitChoisi.concentrationMgIParMl < d.protocole.concentrationMinMgIMl) {
+    ajouter('CONCENTRATION_INSUFFISANTE', 'attention', 'Concentration insuffisante',
+      `Le protocole demande au moins ${d.protocole.concentrationMinMgIMl} mgI/mL.`,
+      `${produitChoisi.concentrationMgIParMl} mgI/mL < ${d.protocole.concentrationMinMgIMl} mgI/mL`, 'Spécification finale R14 — protocole à valider');
+  }
   if (dose.calculee) {
-    const vol = config.protocoleAvc.volumeMl.valeur!;
+    const vol = d.protocole ? d.protocole.volumeMl : config.protocoleAvc.volumeMl.valeur!;
     // Volume retenu : le choix du manipulateur s'il existe, sinon la proposition.
     const retenu = volumeChoisi ?? dose.volumeMl;
-    if (dose.categorie === 'adulte' && position(retenu, vol) === 'au_dessus') {
+    if (vol && dose.categorie === 'adulte' && position(retenu, vol) === 'au_dessus') {
       // Décision après la partie 1 : alerte sans blocage ; le dépassement passe par le radiologue comme un écart.
       avisApresCoup('VOLUME_AU_DESSUS', 'Volume au-delà du protocole',
         `${fr(retenu, D.volumeMl)} mL dépassent le plafond de volume adulte : envisager de limiter le volume ou un produit plus concentré. Si le volume est maintenu, validation par le radiologue.`,
         `${fr(retenu, D.volumeMl)} mL > ${vol.max} mL`, '§7.2, §7.3 étape 6, §10.2');
-    } else if (volumeChoisi === null && dose.positionVolume === 'en_dessous') {
+    } else if (vol && volumeChoisi === null && dose.positionVolume === 'en_dessous') {
       ajouter('VOLUME_EN_DESSOUS', 'info', 'Volume sous la fourchette du protocole', 'Volume inférieur à la fourchette courante.',
         `${fr(dose.volumeMl, D.volumeMl)} mL < ${vol.min} mL`, `§7.2 (${DEDUCTION})`);
     }
@@ -291,7 +326,8 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
       'Avis médical, produit différent, prémédication selon protocole ; matériel de réanimation prêt.',
       'Réaction antérieure : risque environ 5 fois plus élevé', '§8, §10.3');
   } else if (a.reactionContraste === null) {
-    manquant('ALLERGIE_NON_RENSEIGNEE', 'Allergie non renseignée', 'Rechercher une réaction antérieure à un contraste iodé.',
+    if (d.antecedentsInconnus?.includes('reactionContraste')) ajouter('ALLERGIE_NON_RENSEIGNEE', 'attention', 'Réaction antérieure inconnue', 'Réponse inconnue confirmée : tenir compte de cette incertitude.', 'Réponse inconnue', 'Spécification finale R13');
+    else manquant('ALLERGIE_NON_RENSEIGNEE', 'Allergie non renseignée', 'Rechercher une réaction antérieure à un contraste iodé.',
       'Donnée minimale de l’urgence', '§8, §9.4');
   }
   const autres = [
@@ -307,15 +343,32 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   // ---------- Grossesse (§8, §10.3, Q24) et thyroïde ----------
   if (a.grossessePossible === true) {
     avisRequis('GROSSESSE_POSSIBLE', 'Grossesse possible',
-      'Validation automatique impossible : avis du radiologue. Perfusion cérébrale : fœtus hors du faisceau, dose très faible ; décision médicale.',
+      'Validation automatique impossible : avis du radiologue.' + (!d.protocole || d.protocole.id === 'perfusion' ? ' Perfusion cérébrale : fœtus hors du faisceau, dose très faible ; décision médicale.' : ''),
       'Grossesse possible', '§8, §10.3', true);
   } else if (a.grossessePossible === null && p.sexe !== 'M') {
-    manquant('GROSSESSE_NON_RENSEIGNEE', 'Grossesse non renseignée', 'Dépister systématiquement une grossesse possible.',
+    if (d.antecedentsInconnus?.includes('grossessePossible')) ajouter('GROSSESSE_NON_RENSEIGNEE', 'attention', 'Grossesse inconnue', 'Réponse inconnue confirmée : tenir compte de cette incertitude.', 'Réponse inconnue', 'Spécification finale R13');
+    else manquant('GROSSESSE_NON_RENSEIGNEE', 'Grossesse non renseignée', 'Dépister systématiquement une grossesse possible.',
       'Donnée minimale de l’urgence', '§8, §9.4');
   }
   if (a.thyroide === true) {
     avisRequis('THYROIDE', 'Antécédent thyroïdien', 'Avis médical (Basedow, goitre nodulaire, hyperthyroïdie, iode radioactif prévu).',
       'Thyroïde à risque', '§8, §10.3');
+  }
+  if (a.betabloquant === true) {
+    ajouter('BETABLOQUANT', 'attention', 'Traitement bêtabloquant — règle à valider',
+      'Ne pas arrêter le traitement. Prévenir l’équipe ; matériel de réanimation et glucagon prêts, surveillance après injection.' +
+        (a.asthme === true ? ' Asthme associé : avis médical.' : ''),
+      a.asthme === true ? 'Bêtabloquant et asthme' : 'Bêtabloquant', 'Spécification finale R15 — à valider');
+  } else if (a.betabloquant === null) {
+    ajouter('BETABLOQUANT_NON_RENSEIGNE', 'attention', d.antecedentsInconnus?.includes('betabloquant') ? 'Bêtabloquant inconnu' : 'Bêtabloquant non renseigné',
+      'Renseigner le traitement bêtabloquant ou confirmer qu’il est inconnu.', 'Traitement non renseigné', 'Spécification finale R13, R15 — à valider');
+  }
+  if (d.parcoursActualise) {
+    for (const [cle, libelle] of [['autresAllergies', 'Allergies'], ['anticoagulation', 'Anticoagulation']] as const) {
+      if (a[cle] !== null) continue;
+      if (d.antecedentsInconnus?.includes(cle)) ajouter('ANTECEDENT_SECURITE_INCONNU', 'attention', `${libelle} : réponse inconnue`, 'Réponse inconnue confirmée : tenir compte de cette incertitude.', `${libelle} : inconnu`, 'Spécification finale R13');
+      else manquant('ANTECEDENT_SECURITE_INCONNU', `${libelle} non renseignée`, 'Renseigner ou confirmer « Inconnu ».', `${libelle} : non renseigné`, 'Spécification finale R13');
+    }
   }
 
   // ---------- Fonction rénale (§8.1, §9.4, §10.3) ----------
@@ -358,11 +411,14 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
         "Aucune plage de créatinine configurée : vérifier l'unité de la valeur saisie.", 'creatinine.plageVraisemblableMgDl vide', 'Q19, à valider');
     }
     if (patientARisqueRenal) {
-      hydra = hydratation(p.poidsKg ?? Number.NaN, dfgAffiche, config);
+      const hydratationAAdapter = dfgTresBas || a.insuffisanceCardiaque === true;
+      hydra = hydratationAAdapter ? null : hydratation(p.poidsKg ?? Number.NaN, dfgAffiche, config);
       const reduction = config.dose.reductionRisqueRenalPct.valeur;
       const hydraTexte = hydra
         ? `hydratation IV d'environ ${fr(hydra.minMl, 0)} à ${fr(hydra.maxMl, 0)} mL (NaCl 0,9 % ou bicarbonate 1,4 %) avant, pendant et après`
-        : 'hydratation IV (poids requis pour la quantifier)';
+        : hydratationAAdapter
+          ? 'hydratation à adapter avec le médecin : risque de surcharge ; ne pas appliquer la plage standard sans avis'
+          : 'hydratation IV (poids requis pour la quantifier)';
       const doseTexte = reduction === null ? 'envisager la dose minimale diagnostique' : `dose minimale : réduction proposée de ${reduction} %`;
       avisRequis('RISQUE_RENAL', 'Patient à risque rénal',
         `Validation de l'indication après avoir envisagé des alternatives ; ${hydraTexte} ; produit de basse osmolalité ou iso-osmolaire ; ${doseTexte}. ` +
@@ -370,13 +426,6 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
           (urgence ? " En urgence, l'hydratation peut être faite après l'examen." : ''),
         `eDFG ${dfg.texte} ${sous} ${seuilRisque} — ${VOIES[d.voie]}, ${dfg.formule}`, '§8.1, §10.3');
     }
-    const ic = a.insuffisanceCardiaque === true;
-    if (dfgTresBas || (patientARisqueRenal && ic)) {
-      const motifs = [dfgTresBas && `eDFG ${dfg.texte} ${sous} ${config.renal.seuilAdapterHydratation.valeur}`, ic && 'insuffisance cardiaque'].filter(Boolean);
-      ajouter('HYDRATATION_A_ADAPTER', 'attention', 'Hydratation à adapter',
-        "Adapter le volume d'hydratation (insuffisance cardiaque, DFG très bas, risque de surcharge).", motifs.join(' ; '), '§8.1, §10.3');
-    }
-
     // Validité du dosage (§8.1, §10.3), en jours calendaires ; le dernier jour compte encore.
     // AVC aigu en urgence et insuffisance rénale aiguë = « pathologie aiguë » : validité courte.
     const aigu = d.creatinine.patientAigu || urgence || a.insuffisanceRenaleAigue === true;
@@ -405,6 +454,12 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
     }
   }
 
+  if (dfgTresBas || a.insuffisanceCardiaque === true) {
+    const motifs = [dfgTresBas && dfg.calcule && `eDFG ${dfg.texte} ${sous} ${config.renal.seuilAdapterHydratation.valeur}`, a.insuffisanceCardiaque === true && 'insuffisance cardiaque'].filter(Boolean);
+    ajouter('HYDRATATION_A_ADAPTER', 'attention', 'Hydratation à adapter',
+      "Hydratation à adapter avec le médecin : risque de surcharge. Ne pas appliquer la plage standard sans avis.", motifs.join(' ; '), '§8.1, §10.3');
+  }
+
   if (!dfgFiable) {
     // eDFG non calculable ou non utilisable : on ne devine rien.
     const raison = dfg.calcule ? 'creatinine_non_confirmee' : dfg.raison;
@@ -413,7 +468,11 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
     } else if (raison === 'creatinine_invalide' && !urgence) {
       manquant('CREATININE_INVALIDE', 'Créatinine invalide', "La valeur de créatinine saisie n'est pas valide.", 'Valeur invalide', '§10.1');
     }
-    if (raison === 'creatinine_absente' && !urgence) {
+    if (raison === 'creatinine_absente' && d.parcoursActualise) {
+      if (facteursRenaux.length > 0) ajouter('DOSAGE_A_PROPOSER', 'info', 'Proposer le dosage de créatinine', 'Antécédent rénal : proposer un dosage.', `Facteur(s) : ${facteursRenaux.join(', ')}`, 'Spécification finale R04');
+      if (urgence) avisRequis('FONCTION_RENALE_NON_EVALUEE', 'Fonction rénale non évaluée', 'Créatinine non disponible : décision médicale à tracer sans retarder l’urgence.', 'Créatinine non disponible', 'Réponses de l’équipe §6');
+      else manquant('FONCTION_RENALE_NON_EVALUEE', 'Créatinine non disponible', 'Un dosage valide est requis en mode programmé.', 'Créatinine non disponible', 'Réponses de l’équipe §6');
+    } else if (raison === 'creatinine_absente' && !urgence) {
       if (facteursRenaux.length === 0 && !facteursInconnus) {
         ajouter('DOSAGE_NON_REQUIS', 'info', 'Dosage de créatinine non requis',
           'Ni pathologie rénale, ni HTA, ni diabète, ni IRA, ni dialyse : le dosage n’est pas indispensable.', 'Aucun facteur de risque rénal', '§8.1');
@@ -467,6 +526,9 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   }
 
   // ---------- Délai depuis la dernière injection (§8.1, §10.3 : seuil de 30 ou dialyse) ----------
+  if (d.parcoursActualise && (d.contrasteRecent == null || (d.contrasteRecent && !d.dernierContraste))) {
+    manquant('CONTRASTE_NON_RENSEIGNE', 'Dernier contraste non renseigné', 'Préciser si un contraste iodé récent a été administré et, si oui, sa date et son heure.', 'Historique du contraste incomplet', 'Spécification finale R07');
+  }
   if (d.dernierContraste !== null) {
     const dernier = lireDate(d.dernierContraste);
     if (dernier === null) {
@@ -499,6 +561,17 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   }
 
   // ---------- Débit, cathéter, veines (§7.3 étape 5, §8, §10.3) ----------
+  if (d.parcoursActualise && d.sitePonction === null) {
+    manquant('SITE_NON_RENSEIGNE', 'Site de ponction non renseigné', 'Renseigner le site de ponction.', 'Site de ponction manquant', 'Spécification finale R12');
+  }
+  if (d.parcoursActualise && !injection) {
+    const table = config.catheter.debitMaxMlSParCalibre.valeur!;
+    if (!d.calibre || !Object.hasOwn(table, d.calibre) || table[d.calibre] === null) {
+      ajouter('CAPACITE_CATHETER_INCONNUE', 'attention', 'Capacité du cathéter non renseignée', 'Vérifier le débit maximal dans la notice avant l’injection.', d.calibre ? `Débit maximal du ${d.calibre} non configuré` : 'Calibre non renseigné', 'Spécification finale R11');
+    }
+    if (d.veinesFragiles) ajouter('VEINES_FRAGILES', 'attention', 'Veines fragiles', 'Réduire le débit, réaliser le test de reflux au sérum et surveiller l’extravasation ; valeur à fixer par le radiologue.', 'Veines fragiles', 'Spécification finale R12');
+    if (p.ageAns !== null && p.ageAns < config.patient.ageAdulteAns.valeur!) ajouter('PROTOCOLE_PEDIATRIQUE', 'attention', 'Protocole pédiatrique à valider', 'Débit à définir avec le radiologue, test de reflux et surveillance de l’extravasation.', 'Patient pédiatrique', 'Spécification finale R12');
+  }
   if (injection) {
     if (injection.capaciteCatheterInconnue) {
       ajouter('CAPACITE_CATHETER_INCONNUE', 'attention', 'Capacité du cathéter non renseignée',
@@ -537,8 +610,8 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
       ajouter('DEBIT_SUPERIEUR_VEINES_FRAGILES', 'attention', 'Débit élevé sur veines fragiles', 'Débit supérieur au débit réduit configuré.',
         `${fr(debitChoisi, D.debitMlS)} mL/s > ${maxFragiles} mL/s`, '§10.3, Q26');
     }
-    const f = config.protocoleAvc.debitMlS.valeur!;
-    if (position(debitChoisi, f) !== 'dans') {
+    const f = d.protocole ? d.protocole.debitMlS : config.protocoleAvc.debitMlS.valeur!;
+    if (f && position(debitChoisi, f) !== 'dans') {
       ajouter('DEBIT_HORS_FOURCHETTE', 'info', 'Débit hors de la fourchette du protocole', 'Débit choisi hors de la fourchette courante.',
         `${fr(debitChoisi, D.debitMlS)} mL/s hors de ${f.min} – ${f.max} mL/s`, `§7.2 (${DEDUCTION})`);
     }
@@ -548,7 +621,11 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   if (dose.calculee) {
     const conc = dose.produit.concentrationMgIParMl;
     const signe = (x: number) => `${x > 0 ? '+' : ''}${fr(x, 1)} %`;
-    if (volumeChoisi !== null && depasseTolerance(dose.doseProposeeGI, doseGI(volumeChoisi, conc), config)) {
+    const fourchette = d.protocole?.volumeMl;
+    const ecartHorsProtocole = fourchette && fourchette.min !== fourchette.max
+      ? position(volumeChoisi ?? dose.volumeMl, fourchette) !== 'dans'
+      : volumeChoisi !== null && depasseTolerance(dose.doseProposeeGI, doseGI(volumeChoisi, conc), config);
+    if (volumeChoisi !== null && ecartHorsProtocole) {
       avisRequis('ECART_CHOIX', 'Écart avec la dose proposée',
         'La dose choisie diffère de la proposition : validation par le radiologue.',
         `${fr(volumeChoisi, D.volumeMl)} mL au lieu de ${fr(dose.volumeMl, D.volumeMl)} mL (${signe(ecartPct(dose.doseProposeeGI, doseGI(volumeChoisi, conc)))}, tolérance ${config.dose.toleranceEcartPct.valeur} %)`,
@@ -580,6 +657,7 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
     injection,
     hydratation: hydra,
     patientARisqueRenal,
+    patientARisqueProvisoire: alertes.some((x) => ['REACTION_ANTERIEURE', 'RISQUE_RENAL', 'METFORMINE_ARRET', 'GROSSESSE_POSSIBLE', 'THYROIDE', 'HYDRATATION_A_ADAPTER', 'BETABLOQUANT'].includes(x.code)),
     alertes,
     exigences: {
       validationManipulateurBloquee: alertes.some((x) => x.gravite === 'bloquant'),

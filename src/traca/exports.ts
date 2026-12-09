@@ -2,7 +2,7 @@
 // configuration JSON (import / export par le référent), rappel de sauvegarde, durée de conservation (Q29).
 // Fonctions pures : la lecture et l'écriture des fichiers sont faites par l'interface.
 
-import { controlerConfig, nouvelleVersion, versionSuivante } from '../config/config';
+import { canonique, controlerConfig, nouvelleVersion, versionSuivante } from '../config/config';
 import type { ConfigClinique } from '../config/types';
 import { DECIMALES } from '../domain/affichage';
 import { type DossierExamen, analyser } from '../domain/alertes';
@@ -47,8 +47,8 @@ function cellule(v: string | number | null): string {
 }
 
 const COLONNES = [
-  'Numéro examen', 'Mode', 'Statut', 'Créé le', 'Créé par', 'Version configuration',
-  'Âge (ans)', 'Poids (kg)', 'Sexe', 'eDFG', 'Formule eDFG', 'Anticoagulation', 'Produit', 'Lot', 'Péremption', 'Produit périmé',
+  'Numéro examen', 'Mode', 'Statut', 'Créé le', 'Créé par', 'Version configuration', 'Type examen',
+  'Âge (ans)', 'Poids (kg)', 'Poids estimé', 'Sexe', 'eDFG', 'Formule eDFG', 'Anticoagulation', 'Bêtabloquant', 'Produit', 'Lot', 'Péremption', 'Calibre', 'Produit périmé',
   'Volume proposé (mL)', 'Iode proposé (gI)', 'Volume choisi (mL)', 'Iode choisi (gI)', 'Débit choisi (mL/s)',
   'Volume injecté (mL)', 'Iode injecté (gI)', 'Débit injecté (mL/s)', 'Heure injection', 'Injection saisie par',
   'Préparation validée par', 'Alertes', 'Avis radiologue', 'Avis en attente', 'Incidents', 'Clôturé le', 'Clôturé par', 'Motif annulation',
@@ -61,28 +61,36 @@ export function historiqueCsv(examens: Examen[], configs: Map<string, ConfigClin
   const lignes = examens.map((e) => {
     const a = e.analyse;
     const config = configs.get(e.configVersion);
-    const produit = config ? trouverProduit(e.dossier.produitId, config) : null;
+    const produit = e.dossier.produitId === 'autre' ? e.dossier.produitAutre ?? null : config ? trouverProduit(e.dossier.produitId, config) : null;
+    const peremption = e.injection?.peremption ?? e.complementInjection?.peremption ?? null;
+    const datePeremption = lireDate(peremption);
+    const dateInjection = lireDate(e.injection?.heure ?? null);
+    const perime = dateInjection && datePeremption ? jourLocal(dateInjection) > jourLocal(datePeremption) : false;
     const conc = produit?.concentrationMgIParMl ?? null;
     const gI = (ml: number | null) => (ml === null || conc === null ? null : doseGI(ml, conc));
     const proposeMl = a.dose.calculee ? a.dose.volumeMl : null;
     const injecteMl = e.injection?.volumeMl ?? null;
     return [
       e.numeroExamen,
-      e.mode === 'urgence' ? 'urgence AVC' : 'programmé',
+      e.mode === 'urgence' ? (!e.dossier.protocole || e.dossier.protocole.id === 'perfusion' ? 'urgence AVC' : 'urgence') : 'programmé',
       LIBELLES_STATUT[e.statut],
       dateHeure(e.creeLe),
       e.creePar.nom,
       e.configVersion,
+      e.dossier.protocole?.nom ?? 'Scanner de perfusion cérébrale',
       e.dossier.patient.ageAns,
       e.dossier.patient.poidsKg,
+      e.dossier.poidsEstime ? 'oui' : 'non',
       e.dossier.patient.sexe,
       a.dfg.calcule && a.dfgFiable ? a.dfg.valeurAffichee : null,
       a.dfg.calcule ? a.dfg.formule : null,
-      ouiNon(e.dossier.antecedents.anticoagulation),
+      e.dossier.antecedentsInconnus?.includes('anticoagulation') ? 'inconnu' : ouiNon(e.dossier.antecedents.anticoagulation),
+      e.dossier.antecedentsInconnus?.includes('betabloquant') ? 'inconnu' : ouiNon(e.dossier.antecedents.betabloquant ?? null),
       produit?.nom ?? e.dossier.produitId,
-      e.injection?.lot ?? null,
-      e.injection?.peremption ?? null,
-      e.injection ? (e.injection.perime ? 'oui' : 'non') : null,
+      e.injection?.lot ?? e.complementInjection?.lot ?? null,
+      peremption,
+      e.dossier.calibre ?? e.complementInjection?.calibre ?? null,
+      e.injection ? (perime ? 'oui' : 'non') : null,
       proposeMl,
       a.dose.calculee ? a.dose.doseProposeeGI : null,
       e.preparation?.volumeMl ?? null,
@@ -166,6 +174,18 @@ function problemeExamen(e: unknown, configs: Map<unknown, ConfigClinique>): stri
   // l'examen serait rattaché à la version locale de même numéro, peut-être différente.
   const config = configs.get(e.configVersion);
   if (!config) return `configuration ${String(e.configVersion)} absente du fichier`;
+  if (estObjet(e.dossier) && estObjet(e.dossier.protocole) && config.protocolesExamens?.valeur) {
+    const protocole = e.dossier.protocole;
+    const attendu = config.protocolesExamens.valeur.find((p) => p.id === protocole.id);
+    if (!attendu || canonique(attendu) !== canonique(protocole)) return 'protocole différent de la configuration enregistrée';
+  }
+  if (e.complementInjection != null) {
+    const c = e.complementInjection;
+    if (!estObjet(c) || !estTrace(c) || typeof c.lot !== 'string' || !c.lot.trim() || typeof c.calibre !== 'string' || !c.calibre.trim() ||
+      typeof c.peremption !== 'string' || lireDate(c.peremption) === null || !/^\d{4}-\d{2}-\d{2}$/.test(c.peremption)) return 'complément d’injection invalide';
+    if (!estObjet(e.injection) || (e.injection.lot != null && e.injection.lot !== c.lot) || (e.injection.peremption != null && e.injection.peremption !== c.peremption) ||
+      (estObjet(e.dossier) && e.dossier.calibre != null && e.dossier.calibre !== c.calibre)) return 'complément d’injection incohérent';
+  }
   // La saisie est réanalysée. Les alertes peuvent légitimement différer un peu (règles de dates en
   // jours locaux : autre fuseau horaire ; future version de l'application). Mais une alerte de
   // SÉCURITÉ (avis du radiologue, clôture interdite) absente de l'enregistrement signe une trace
@@ -297,7 +317,7 @@ export function rappelSauvegarde(
   return {
     du,
     nonSauvegardes: nonSauvegardes.length,
-    message: `${nonSauvegardes.length} examen(s) non sauvegardé(s) (${quand}). Les données ne sont que sur cette tablette : exporter une sauvegarde.`,
+    message: `${nonSauvegardes.length} examen(s) non sauvegardé(s) (${quand}). Les données ne sont que sur cet appareil : exporter une sauvegarde.`,
   };
 }
 

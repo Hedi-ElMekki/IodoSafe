@@ -2,6 +2,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { type Analyse, CODES_ALERTE, type DossierExamen, type Mode, analyser } from '../../src/domain/alertes';
 import { avec, config } from '../aides';
+import initiaux from '../../src/config/protocoles-initiaux.json';
+import type { ProtocoleExamen } from '../../src/config/types';
 
 const MAINTENANT = '2026-11-11T10:00:00Z';
 
@@ -44,6 +46,75 @@ const insuffisant = (d: DossierExamen) => {
   d.patient.ageAns = 70;
   d.creatinine.valeur = 230;
 };
+
+describe('Bêtabloquants et hydratation', () => {
+  it('classe le terrain rénal sans créatinine en information dans le nouveau parcours', () => {
+    const r = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.creatinine.valeur = null; d.antecedents.pathologieRenaleHtaDiabete = true; }));
+    expect(alerte(r, 'DOSAGE_A_PROPOSER')?.gravite).toBe('info');
+    expect(alerte(r, 'FONCTION_RENALE_NON_EVALUEE')?.gravite).toBe('bloquant');
+  });
+  it('signale le site de ponction manquant dans le nouveau parcours', () => {
+    expect(alerte(analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.sitePonction = null; })), 'SITE_NON_RENSEIGNE')?.gravite).toBe('bloquant');
+  });
+  it('signale un historique du contraste manquant dans le nouveau parcours', () => {
+    const r = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.contrasteRecent = null; }));
+    expect(alerte(r, 'CONTRASTE_NON_RENSEIGNE')?.gravite).toBe('bloquant');
+  });
+  it('distingue une réponse de sécurité inconnue confirmée d’un champ vide', () => {
+    const vide = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.antecedents.anticoagulation = null; }));
+    expect(alerte(vide, 'ANTECEDENT_SECURITE_INCONNU')?.gravite).toBe('bloquant');
+    const inconnu = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.antecedents.anticoagulation = null; d.antecedentsInconnus = ['anticoagulation']; }));
+    expect(alerte(inconnu, 'ANTECEDENT_SECURITE_INCONNU')?.gravite).toBe('attention');
+  });
+  it('alerte pour un autre produit et calcule sa dose avec sa concentration réelle', () => {
+    const protocole = structuredClone(initiaux.protocoles.find((p) => p.id === 'perfusion')!) as ProtocoleExamen;
+    const r = analyse(dossier('urgence', (d) => {
+      d.parcoursActualise = true; d.protocole = protocole; d.produitId = 'autre';
+      d.produitAutre = { id: 'autre', nom: 'Produit fictif', concentrationMgIParMl: 300 };
+    }));
+    expect(alerte(r, 'PRODUIT_AUTRE')).toBeDefined();
+    expect(alerte(r, 'CONCENTRATION_INSUFFISANTE')).toBeDefined();
+    expect(r.dose).toMatchObject({ calculee: true, volumeMl: 50, doseProposeeGI: 15 });
+  });
+  it.each([
+    ['cerebral', 50, null], ['perfusion', 50, 5], ['angio_art', 80, 3], ['angio_vein', 80, 3],
+    ['angio_mort', 140, 3], ['rachis_lomb', 90, 2], ['rachis_cerv', 90, 2],
+  ])('utilise le protocole %s et sa proposition de débit', (id, volume, debit) => {
+    const protocole = structuredClone(initiaux.protocoles.find((p) => p.id === id)!) as ProtocoleExamen;
+    const r = analyse(dossier('urgence', (d) => { d.parcoursActualise = true; d.protocole = protocole; }));
+    expect(r.dose).toMatchObject({ calculee: true, volumeMl: volume });
+    expect(r.injection?.debitMlS ?? null).toBe(debit);
+    if (r.injection && id !== 'perfusion') expect(r.injection.serumMl).toBeNull();
+  });
+  it('signale une concentration sous le seuil du protocole', () => {
+    const protocole = structuredClone(initiaux.protocoles.find((p) => p.id === 'perfusion')!) as ProtocoleExamen;
+    protocole.concentrationMinMgIMl = 400;
+    const r = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.protocole = protocole; }));
+    expect(alerte(r, 'CONCENTRATION_INSUFFISANTE')).toMatchObject({ gravite: 'attention' });
+    expect(r.dose).toMatchObject({ calculee: true, volumeMl: 50, doseProposeeGI: 18.5 });
+  });
+  it('ne propose pas de dose ni de débit pédiatriques dans le nouveau parcours', () => {
+    const protocole = structuredClone(initiaux.protocoles.find((p) => p.id === 'perfusion')!) as ProtocoleExamen;
+    const r = analyse(dossier('urgence', (d) => { d.parcoursActualise = true; d.patient.ageAns = 10; d.protocole = protocole; d.produitId = 'autre'; d.produitAutre = { id: 'autre', nom: 'Produit fictif', concentrationMgIParMl: 300 }; }));
+    expect(r.dose).toMatchObject({ calculee: false, raison: 'dose_pediatrique_non_configuree' });
+    expect(r.injection).toBeNull();
+    expect(alerte(r, 'CONCENTRATION_INSUFFISANTE')).toBeDefined();
+  });
+  it('signale le traitement et renforce la consigne en présence d’asthme', () => {
+    const r = analyse(dossier('urgence', (d) => { d.antecedents.betabloquant = true; d.antecedents.asthme = true; }));
+    expect(alerte(r, 'BETABLOQUANT')).toMatchObject({ gravite: 'attention', regle: 'Bêtabloquant et asthme' });
+    expect(alerte(r, 'BETABLOQUANT')?.message).toContain('avis médical');
+  });
+  it('signale une réponse non renseignée', () => {
+    expect(alerte(analyse(dossier('programme', (d) => { d.antecedents.betabloquant = null; })), 'BETABLOQUANT_NON_RENSEIGNE')).toBeDefined();
+  });
+  it('ne propose pas la plage standard pour une insuffisance cardiaque', () => {
+    const r = analyse(dossier('programme', (d) => { insuffisant(d); d.antecedents.insuffisanceCardiaque = true; }));
+    expect(r.hydratation).toBeNull();
+    expect(alerte(r, 'RISQUE_RENAL')?.message).toContain('ne pas appliquer la plage standard');
+    expect(alerte(r, 'HYDRATATION_A_ADAPTER')).toBeDefined();
+  });
+});
 
 describe('Dossier sans particularité', () => {
   it('programmé : aucune alerte bloquante, seulement les paramètres non configurés', () => {

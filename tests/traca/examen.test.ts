@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ErreurDroit } from '../../src/traca/comptes';
 import {
-  ActionRefusee, type Examen, ajouterIncident, annuler, avisEnAttente, cloturer, creerExamen, enregistrerAvis, enregistrerInjection,
+  ActionRefusee, type Examen, ajouterIncident, annuler, avisEnAttente, cloturer, completerInjection, creerExamen, enregistrerAvis, enregistrerInjection,
   modifierDossier, obstaclesCloture, validerPreparation,
 } from '../../src/traca/examen';
 import { construireFiche } from '../../src/traca/fiche';
@@ -156,7 +156,9 @@ describe('Refus du radiologue avant l’injection : confirmation tracée, sans b
   it('urgence : la validation demande de confirmer « malgré l’avis défavorable », puis le trace', () => {
     const r = refus(thyroide(), apres(1));
     expect(raisons(() => validerPreparation(r, null, MANIP, apres(2), config)).join(' ')).toMatch("malgré l'avis défavorable");
-    const v = validerPreparation(r, null, MANIP, apres(2), config, { malgreRefus: true });
+    expect(raisons(() => validerPreparation(r, null, MANIP, apres(2), config, { malgreRefus: true })).join(' ')).toMatch('Motif requis');
+    const v = validerPreparation(r, null, MANIP, apres(2), config, { malgreRefus: true, motifMalgreRefus: 'Décision urgente' });
+    expect(v.preparation!.motifMalgreRefus).toBe('Décision urgente');
     expect(v.preparation!.malgreRefus.map((c) => c.code)).toEqual(['THYROIDE']);
     expect(v.journal.at(-1)!.detail).toMatch("CONFIRMÉ MALGRÉ L'AVIS DÉFAVORABLE");
     // Déjà confirmé à la validation : pas de seconde confirmation à l'injection.
@@ -170,8 +172,10 @@ describe('Refus du radiologue avant l’injection : confirmation tracée, sans b
     const v = validerPreparation(thyroide(), null, MANIP, apres(1), config);
     const r = refus(v, apres(2));
     expect(raisons(() => injecter(r, 40, apres(4), { heure: apres(3) })).join(' ')).toMatch('injecté malgré');
-    const i = enregistrerInjection(r, { heure: apres(3), volumeMl: 40, debitMlS: 5, lot: 'L', peremption: null, malgreRefus: true }, MANIP, apres(4), config);
+    expect(raisons(() => enregistrerInjection(r, { heure: apres(3), volumeMl: 40, debitMlS: 5, lot: 'L', peremption: null, malgreRefus: true }, MANIP, apres(4), config)).join(' ')).toMatch('Motif requis');
+    const i = enregistrerInjection(r, { heure: apres(3), volumeMl: 40, debitMlS: 5, lot: 'L', peremption: null, malgreRefus: true, motifMalgreRefus: 'Décision urgente' }, MANIP, apres(4), config);
     expect(i.injection!.malgreRefus.map((c) => c.code)).toEqual(['THYROIDE']);
+    expect(i.journal.at(-1)!.detail).toContain('Décision urgente');
   });
 
   it("un refus postérieur à l'heure déclarée de l'injection (saisie après coup) ne demande pas de confirmation", () => {
@@ -194,6 +198,25 @@ describe('Refus du radiologue avant l’injection : confirmation tracée, sans b
 });
 
 describe('Enregistrement de l’injection (§10.4 : volume, débit, lot, heure)', () => {
+  it('nouveau parcours : exige un avis de grossesse avant la clôture même en urgence', () => {
+    const e = nouvelExamen('urgence', (d) => { d.parcoursActualise = true; d.contrasteRecent = false; d.patient.sexe = 'F'; d.antecedents.grossessePossible = true; });
+    const p = validerPreparation(e, null, MANIP, apres(1), config);
+    const i = injecter(p, p.preparation!.volumeMl, apres(3), { peremption: '2027-06-30' });
+    expect(obstaclesCloture(i).join(' ')).toMatch('avis du radiologue obligatoire');
+    const avis = enregistrerAvis(i, { decision: 'accord', commentaire: '' }, RADIO, apres(4));
+    expect(cloturer(avis, MANIP, apres(5)).statut).toBe('cloture');
+  });
+  it('exige les informations manquantes avant clôture et accepte un complément tracé après injection', () => {
+    const e = validerPreparation(nouvelExamen('urgence', (d) => { d.parcoursActualise = true; d.calibre = null; }), null, MANIP, apres(1), config);
+    const inj = injecter(e, e.preparation!.volumeMl, apres(3), { lot: null, peremption: null });
+    expect(obstaclesCloture(inj).join(' ')).toMatch('lot');
+    expect(raisons(() => completerInjection(inj, { lot: 'L1', peremption: 'invalid', calibre: '18G' }, MANIP, apres(4))).join(' ')).toMatch('requis');
+    const complete = completerInjection(inj, { lot: 'L1', peremption: '2027-06-30', calibre: '18G' }, MANIP, apres(4));
+    expect(complete.injection?.lot).toBeNull();
+    expect(complete.complementInjection).toMatchObject({ lot: 'L1', calibre: '18G', par: MANIP });
+    expect(construireFiche(complete, config, apres(5)).rubriques.find((r) => r.titre === 'Produit')?.lignes).toEqual(expect.arrayContaining([expect.objectContaining({ libelle: 'Lot', valeur: 'L1' })]));
+    expect(cloturer(complete, MANIP, apres(5)).statut).toBe('cloture');
+  });
   const prepare = () => validerPreparation(nouvelExamen('urgence'), null, MANIP, apres(1), config);
 
   it("refuse une heure future, une date sans heure, un volume ou un débit invalide, une péremption illisible", () => {
@@ -210,6 +233,12 @@ describe('Enregistrement de l’injection (§10.4 : volume, débit, lot, heure)'
     const p = validerPreparation(nouvelExamen('programme'), null, MANIP, apres(10), config);
     expect(raisons(() => injecter(p, 40, apres(12), { heure: apres(5) }))[0]).toMatch('précède la validation');
     expect(injecter(p, 40, apres(12), { heure: apres(11) }).statut).toBe('injecte');
+  });
+
+  it('programmé : accepte une injection saisie dans la même minute que la validation', () => {
+    const p = validerPreparation(nouvelExamen('programme'), null, MANIP, '2026-11-11T10:01:30Z', config);
+    const i = enregistrerInjection(p, { heure: '2026-11-11T10:01:00Z', volumeMl: 40, debitMlS: 5, lot: 'L', peremption: null }, MANIP, '2026-11-11T10:01:40Z', config);
+    expect(i.statut).toBe('injecte');
   });
 
   it("garde l'auteur et l'heure de la saisie de l'injection", () => {

@@ -2,7 +2,7 @@
 // puis se convertit en volume selon le produit choisi (volume = dose d'iode ÷ concentration, §7.3).
 // Fonctions pures : toutes les valeurs cliniques viennent de la configuration.
 
-import type { ConfigClinique, Produit, TrancheGrille } from '../config/types';
+import type { ConfigClinique, Produit, ProtocoleExamen, TrancheGrille } from '../config/types';
 import { DECIMALES as D } from './affichage';
 import { categorie } from './egfr';
 import { MG_PAR_G, arrondi, arrondiInferieur, comparer, estPositif, estPositifOuNul, fr, position } from './nombres';
@@ -57,6 +57,7 @@ export type RaisonDoseNonCalculee =
   | 'poids_absent'
   | 'poids_invalide'
   | 'produit_inconnu'
+  | 'protocole_incomplet'
   | 'dose_pediatrique_non_configuree';
 
 export type PropositionDose =
@@ -86,21 +87,32 @@ export type PropositionDose =
 
 /** Propose une dose d'iode et le volume correspondant pour le produit choisi. */
 export function proposerDose(
-  e: { ageAns: number | null; poidsKg: number | null; produitId: string },
+  e: { ageAns: number | null; poidsKg: number | null; produitId: string; produitAutre?: Produit | null; sansPropositionPediatrique?: boolean; protocole?: ProtocoleExamen },
   config: ConfigClinique,
 ): PropositionDose {
   if (e.ageAns === null) return { calculee: false, categorie: null, raison: 'age_absent' };
   if (!estPositifOuNul(e.ageAns)) return { calculee: false, categorie: null, raison: 'age_invalide' };
   const cat = categorie(e.ageAns, config);
+  if (cat === 'enfant' && e.sansPropositionPediatrique) return { calculee: false, categorie: cat, raison: 'dose_pediatrique_non_configuree' };
   if (e.poidsKg === null) return { calculee: false, categorie: cat, raison: 'poids_absent' };
   if (!estPositif(e.poidsKg) || !estPositif(arrondi(e.poidsKg, D.poidsKg))) {
     return { calculee: false, categorie: cat, raison: 'poids_invalide' };
   }
-  const produit = trouverProduit(e.produitId, config);
+  const produit = e.produitAutre && e.produitId === e.produitAutre.id && e.produitAutre.nom.trim() && estPositif(e.produitAutre.concentrationMgIParMl)
+    ? e.produitAutre : trouverProduit(e.produitId, config);
   if (!produit) return { calculee: false, categorie: cat, raison: 'produit_inconnu' };
 
   const poids = arrondi(e.poidsKg, D.poidsKg);
   const conc = produit.concentrationMgIParMl;
+  if (e.protocole) {
+    const volume = e.protocole.volumeMl?.min ?? (e.protocole.volumeMlParKg !== null ? e.protocole.volumeMlParKg * poids : null);
+    if (volume === null || !estPositif(volume)) return { calculee: false, categorie: cat, raison: 'protocole_incomplet' };
+    const volumeArrondi = arrondi(volume, D.volumeMl);
+    const dose = doseGI(volumeArrondi, conc);
+    return { calculee: true, categorie: cat, produit, poidsKg: poids, doseGI: dose, volumeMl: volumeArrondi,
+      doseProposeeGI: dose, tranche: null, positionVolume: e.protocole.volumeMl ? position(volumeArrondi, e.protocole.volumeMl) : null,
+      pediatrie: null, detail: [`${e.protocole.nom} : ${fr(volumeArrondi, D.volumeMl)} mL (protocole à valider)`, `Dose d’iode : ${fr(dose, D.doseGI)} gI`] };
+  }
   const detail: string[] = [];
   let dose: number;
   let tranche: number | null = null;

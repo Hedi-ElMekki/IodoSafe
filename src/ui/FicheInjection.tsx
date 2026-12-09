@@ -25,9 +25,9 @@ export function FicheInjection({ fiche }: { fiche: Fiche }) {
             <p key={l.libelle} className={l.signale ? 'font-semibold' : ''}>{l.signale ? '⚠ ' : ''}{l.libelle} de la configuration : {l.valeur}</p>
           ))}
         </div>
-        {/* Q29 : l'étiquette patient se colle ici ; l'application ne stocke ni nom ni date de naissance. */}
+        {/* L'identification est limitée au numéro d'examen. */}
         <div className="flex h-28 w-56 shrink-0 items-center justify-center border-2 border-dashed border-slate-400 text-center text-xs text-slate-500">
-          Coller ici l'étiquette patient
+          Numéro d’examen uniquement — ne pas inscrire de nom
         </div>
       </header>
 

@@ -80,15 +80,15 @@ s.addText('Comment fonctionne IodoSafe', { placeholder: 'title' });
 s.addText('Un parcours guidé, de la connexion à la fiche d’injection : chaque étape est tracée', { placeholder: 'sousTitre' });
 grille(s, [
   ['1. Connexion', 'Compte + PIN (manipulateur, radiologue, référent). Déconnexion auto après 15\u00A0min.'],
-  ['2. Nouvel examen', 'N° d’examen (scan possible), jamais le nom du patient. Urgence AVC ou programmé.'],
-  ['3. Saisie', 'Patient, créatinine, produit, cathéter, 12 antécédents sur un seul écran.'],
-  ['4. Proposition en direct', 'eDFG, volume, débit, rinçage et alertes recalculés à chaque frappe.'],
+  ['2. Nouvel examen', 'N° d’examen, mode et type : perfusion ou six protocoles à valider.'],
+  ['3. Saisie', 'Patient, créatinine, produit, cathéter et antécédents sur un écran.'],
+  ['4. Proposition en direct', 'eDFG, volume et débit adulte selon le protocole ; alertes sourcées.'],
   ['5. Vérification', 'Récapitulatif, « Pourquoi cette dose ? » pas à pas, alertes avec leur source.'],
-  ['6. Validation', 'Garder ou modifier la dose (écart tracé). Avis défavorable : confirmation explicite.'],
+  ['6. Validation', 'Choix tracé. Avis défavorable : confirmation et motif obligatoires.'],
   ['7. Injection', 'Préremplie : heure, volume réel, débit, n° de lot (scan), péremption.'],
-  ['8. Clôture', 'Avis du radiologue (PIN), incidents, journal, fiche imprimable en PDF.'],
+  ['8. Clôture', 'Avis, lot et péremption, incidents, journal et fiche PDF.'],
 ], 1.85, 1.35);
-s.addNotes("En urgence AVC, le manipulateur doit préparer une injection de produit iodé en quelques minutes, avec des informations parfois incomplètes : pas encore de créatinine, des antécédents à vérifier. IodoSafe l'accompagne pas à pas.\n\n(Montrer les cartes de gauche à droite.)\n\nIl se connecte avec son PIN, crée l'examen avec son numéro — jamais le nom du patient —, puis saisit le patient sur un seul écran. Pendant qu'il tape, l'application propose en direct le volume, le débit et les alertes. Il vérifie, valide la préparation, enregistre l'injection réelle, et le radiologue donne son avis avant la clôture. En urgence, rien ne bloque l'examen : l'outil informe, il ne retarde pas la prise en charge.\n\n(Transition.) Plutôt que de le décrire, voyons-le en 1 minute 30, sur un patient fictif.\n\n(Lancer la vidéo.)");
+s.addNotes("En urgence AVC, le manipulateur doit préparer une injection de produit iodé en quelques minutes, avec des informations parfois incomplètes : pas encore de créatinine, des antécédents à vérifier. IodoSafe l'accompagne pas à pas.\n\n(Montrer les cartes de gauche à droite.)\n\nIl se connecte avec son PIN, crée l'examen avec son numéro — jamais le nom du patient —, puis saisit le patient sur un seul écran. Pendant qu'il tape, l'application propose en direct le volume, le débit et les alertes. Il vérifie, valide la préparation, enregistre l'injection réelle, et le radiologue donne son avis avant la clôture. En urgence, l’avis peut généralement suivre l’injection ; en cas de grossesse possible, il est requis avant la clôture. Six autres protocoles sont proposés en démonstration et restent à valider. Chez l’enfant, le volume et le débit sont définis avec le radiologue.\n\n(Transition.) Plutôt que de le décrire, voyons-le en un peu plus d’une minute, sur un patient fictif.\n\n(Lancer la vidéo.)");
 
 // ---------- 2. Vue d'ensemble de l'architecture ----------
 s = pres.addSlide({ masterName: 'Contenu titre', sectionTitle: 'IodoSafe' });
@@ -140,7 +140,7 @@ front.forEach(([t, d], i) => {
   ], { x: 1.52, y, w: 3.5, h: 0.6, valign: 'top', margin: 0, isTextBox: true, objectName: `Point ${i + 1}` });
 });
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 5.25, y: 2.07, w: 4.3, h: 2.562, rectRadius: 0.08, fill: { color: C.background2 }, line: { color: C.accent5, width: 0.75 }, objectName: 'Cadre capture' });
-s.addImage({ path: `${CAPTURES}/saisie-presentation.png`, x: 5.38, y: 2.195, w: 4.04, h: 2.312, altText: 'Écran de saisie IodoSafe : formulaire patient à gauche, volume proposé en direct à droite', objectName: 'Capture saisie' });
+s.addImage({ path: `${CAPTURES}/saisie-finale.png`, x: 5.38, y: 2.195, w: 4.04, h: 2.312, altText: 'Écran de saisie IodoSafe : formulaire patient à gauche, volume proposé en direct à droite', objectName: 'Capture saisie' });
 s.addNotes("Côté interface, nous avons utilisé React avec TypeScript. Les écrans ont d'abord été dessinés en maquettes, puis validés, avant d'être codés.\n\n(Montrer la capture.)\n\nIci, l'écran de saisie : le formulaire à gauche, et à droite la carte bleue qui recalcule le volume proposé à chaque frappe, avec les alertes juste en dessous.\n\nNous avons pensé l'interface pour le soin : de grandes zones tactiles, faciles à toucher, aucune réponse cochée d'avance sur les antécédents pour ne rien oublier, et des alertes qui associent toujours une couleur, une icône et un mot, pour qu'elles restent lisibles par tous. La même application s'adapte à une tablette et à un ordinateur, et elle marche en mode avion.");
 
 // ---------- 4. Backend local ----------
@@ -149,16 +149,16 @@ decor(s);
 s.addText('Backend : la logique sur l’appareil', { placeholder: 'title' });
 s.addText('Des modules TypeScript purs, séparés de l’interface : testables un par un', { placeholder: 'sousTitre' });
 grille(s, [
-  ['Calculs', 'eDFG (CKD-EPI, Schwartz), dose d’iode, volume, débit, rinçage, hydratation.'],
+  ['Calculs', 'DFGe : CKD-EPI 2021 adulte, Schwartz enfant ; dose, volume et débit.'],
   ['Règles d’alerte', 'Gravité bloquant / attention / info, avec la règle appliquée et sa source (§).'],
   ['Circuit de validation', 'Urgence : rien ne bloque. Programmé : accord du radiologue avant l’injection.'],
   ['Traçabilité', 'Statuts de l’examen et journal en ajout seul : qui, quand, quoi.'],
   ['Comptes et PIN', 'Rôles et droits. PIN jamais stocké : empreinte PBKDF2 (Web Crypto).'],
-  ['Configuration', 'Fichier JSON versionné, modifié par le référent ; chaque examen garde sa version.'],
+  ['Configuration', 'Protocoles et règles modifiables par le radiologue ; historique par version.'],
   ['Stockage', 'IndexedDB via Dexie : examens, comptes, configurations, journal.'],
   ['Exports', 'Fiche d’injection PDF, historique CSV, sauvegarde et restauration JSON.'],
 ], 1.85, 1.35);
-s.addNotes("Il n'y a pas de serveur : ce que nous appelons le backend, c'est cette logique qui tourne directement dans le navigateur.\n\n(Parcourir les cartes.)\n\nElle calcule le débit de filtration glomérulaire — avec CKD-EPI chez l'adulte et Schwartz chez l'enfant —, la dose d'iode, le volume et le débit. Elle applique les règles d'alerte, chacune avec la règle utilisée et sa source dans le document de référence. Elle gère le circuit de validation : en urgence rien ne bloque, en programmé l'accord du radiologue est requis avant l'injection.\n\nTout est tracé : qui a fait quoi, et quand. Le PIN n'est jamais stocké en clair. Le référent fait évoluer la configuration par versions, et chaque examen garde la version avec laquelle il a été réalisé. Enfin, on peut exporter la fiche en PDF, l'historique en CSV, et sauvegarder toutes les données.");
+s.addNotes("Il n'y a pas de serveur : ce que nous appelons le backend, c'est cette logique qui tourne directement dans le navigateur.\n\n(Parcourir les cartes.)\n\nElle calcule le débit de filtration glomérulaire — avec CKD-EPI 2021 chez l'adulte et Schwartz chez l'enfant —, la dose d'iode, le volume et le débit. Elle applique les règles d'alerte, chacune avec la règle utilisée et sa source dans le document de référence. Elle gère le circuit de validation : en urgence l'avis peut généralement suivre l'injection ; en programmé, les alertes bloquantes demandent un accord.\n\nTout est tracé : qui a fait quoi, et quand. Le PIN n'est jamais stocké en clair. Le radiologue et le référent font évoluer les paramètres prévus par versions, et chaque examen garde la version avec laquelle il a été réalisé. Enfin, on peut exporter la fiche en PDF, l'historique en CSV, et sauvegarder toutes les données.");
 
 // ---------- 5. Qualité et sécurité ----------
 s = pres.addSlide({ masterName: 'Contenu titre', sectionTitle: 'IodoSafe' });
@@ -166,7 +166,7 @@ decor(s);
 s.addText('Qualité et sécurité', { placeholder: 'title' });
 s.addText('Un prototype pédagogique vérifié à chaque étape (non marqué CE)', { placeholder: 'sousTitre' });
 const stats = [
-  ['400', 'tests automatisés (calculs, alertes, traçabilité)'],
+  ['400+', 'tests automatisés (calculs, alertes, traçabilité)'],
   ['0', 'valeur clinique codée en dur, vérifié par un test'],
   ['0', 'serveur : données uniquement sur l’appareil'],
   ['3', 'rôles : manipulateur, radiologue, référent'],
@@ -184,7 +184,7 @@ grille(s, [
   ['Décision médicale', 'L’outil propose ; le radiologue décide. Tout écart est tracé.'],
   ['Vérification croisée', 'Calculs comparés à un programme de référence indépendant (Python).'],
 ], 3.62, 1.2);
-s.addNotes("Pour un outil d'aide à la décision, la fiabilité passe avant tout.\n\n(Montrer les chiffres.)\n\n400 tests automatiques vérifient les calculs, les alertes et la traçabilité à chaque modification. Un test parcourt tout le code pour garantir qu'aucune valeur clinique n'y est écrite en dur. Les calculs sont aussi comparés à un programme de référence indépendant. Et quand une donnée manque, l'application ne devine jamais : elle n'affiche pas de valeur et le signale.\n\nPour conclure : IodoSafe propose, le radiologue décide, et tout est tracé. C'est un prototype pédagogique, sa configuration doit encore être validée par le service et il n'est pas marqué CE — mais chaque valeur à valider est déjà repérée et listée.\n\n(Transition vers la démo.)");
+s.addNotes("Pour un outil d'aide à la décision, la fiabilité passe avant tout.\n\n(Montrer les chiffres.)\n\nPlus de 400 tests automatiques vérifient les calculs, les alertes et la traçabilité à chaque modification. Un test parcourt tout le code pour garantir qu'aucune valeur clinique n'y est écrite en dur. Les calculs sont aussi comparés à un programme de référence indépendant. Et quand une donnée manque, l'application ne devine jamais : elle n'affiche pas de valeur et le signale.\n\nPour conclure : IodoSafe propose, le radiologue décide, et tout est tracé. C'est un prototype pédagogique, sa configuration doit encore être validée par le service et il n'est pas marqué CE — mais chaque valeur à valider est déjà repérée et listée.\n\n(Transition vers la démo.)");
 
 (async () => {
   await pres.writeFile({ fileName: OUT });

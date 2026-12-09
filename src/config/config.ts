@@ -19,9 +19,10 @@ export const CONFIG_PAR_DEFAUT: ConfigClinique = gelerProfond(defaut as ConfigCl
  * Schéma attendu : chaque paramètre, son genre de valeur, et s'il est obligatoire (jamais vide).
  * Il sert à contrôler à l'exécution une configuration importée ou modifiée, que TypeScript ne voit pas.
  */
-type Genre = 'nombre' | 'booleen' | 'texte' | 'fourchette' | 'coefficients' | 'grille' | 'produits' | 'table';
+type Genre = 'nombre' | 'booleen' | 'texte' | 'fourchette' | 'coefficients' | 'grille' | 'produits' | 'table' | 'protocoles';
 
 export const SCHEMA: Record<string, { genre: Genre; obligatoire: boolean }> = {
+  protocolesExamens: { genre: 'protocoles', obligatoire: false },
   'patient.ageAdulteAns': { genre: 'nombre', obligatoire: true },
   'patient.poidsValideKg': { genre: 'fourchette', obligatoire: false },
   produits: { genre: 'produits', obligatoire: true },
@@ -182,6 +183,19 @@ function controlerGenre(genre: Genre, v: unknown): string | null {
           estNombre(p.concentrationMgIParMl))
         ? null
         : 'doit être une liste de produits { id, nom, concentrationMgIParMl }';
+    case 'protocoles': {
+      const ids = ['cerebral', 'perfusion', 'angio_art', 'angio_vein', 'angio_mort', 'rachis_lomb', 'rachis_cerv'];
+      const positif = (x: unknown) => estNombre(x) && x > 0;
+      const plage = (x: unknown) => x === null || (estObjet(x) && positif(x.min) && positif(x.max) && (x.min as number) <= (x.max as number));
+      return Array.isArray(v) && v.length === ids.length && ids.every((id) => v.filter((p) => estObjet(p) && p.id === id).length === 1) && v.every((p) =>
+        estObjet(p) && typeof p.nom === 'string' && !!p.nom.trim() && p.statut === 'a_valider' &&
+        plage(p.volumeMl) && (p.volumeMlParKg === null || positif(p.volumeMlParKg)) &&
+        ((p.volumeMl === null) !== (p.volumeMlParKg === null)) && positif(p.concentrationMinMgIMl) &&
+        plage(p.debitMlS) && (p.debitProposeMlS === null || (positif(p.debitProposeMlS) && estObjet(p.debitMlS) &&
+          (p.debitProposeMlS as number) >= (p.debitMlS.min as number) && (p.debitProposeMlS as number) <= (p.debitMlS.max as number))) &&
+        (p.concentrationSupposee === undefined || typeof p.concentrationSupposee === 'boolean'))
+        ? null : 'doit contenir les sept protocoles avec des valeurs positives et cohérentes';
+    }
   }
 }
 
@@ -191,6 +205,7 @@ function controlerStructure(c: unknown): string[] {
   const statuts: Statut[] = ['source', 'demo', 'a_valider'];
   for (const [chemin, { genre, obligatoire }] of Object.entries(SCHEMA)) {
     const p = lire(c, chemin);
+    if (chemin === 'protocolesExamens' && p === undefined) continue;
     if (!estObjet(p) || !('valeur' in p)) {
       erreurs.push(`${chemin} : paramètre absent.`);
       continue;
@@ -223,7 +238,7 @@ function controlerSens(c: ConfigClinique): { erreurs: string[]; avertissements: 
   // Nombres strictement positifs (la tolérance d'écart et le nombre de décimales peuvent valoir 0).
   const zeroPermis = ['dose.toleranceEcartPct', 'egfr.decimalesAffichage'];
   for (const [chemin, { genre }] of Object.entries(SCHEMA)) {
-    const val = (lire(c, chemin) as Parametre<unknown>).valeur;
+    const val = (lire(c, chemin) as Parametre<unknown> | undefined)?.valeur;
     if (genre === 'nombre' && val !== null && (val as number) <= 0 && !(zeroPermis.includes(chemin) && val === 0)) {
       erreurs.push(`${chemin} doit être strictement positif.`);
     }
@@ -255,6 +270,7 @@ function controlerSens(c: ConfigClinique): { erreurs: string[]; avertissements: 
   const ids = new Set<string>();
   for (const p of v(c.produits)!) {
     if (!p.id || ids.has(p.id)) erreurs.push(`produits : identifiant « ${p.id} » vide ou en double.`);
+    if (p.id === 'autre') erreurs.push('produits : l’identifiant « autre » est réservé à la saisie manuelle.');
     ids.add(p.id);
     if (!p.nom.trim()) erreurs.push(`produits.${p.id} : le nom est obligatoire.`);
     if (p.concentrationMgIParMl <= 0) erreurs.push(`produits.${p.id} : concentration invalide.`);

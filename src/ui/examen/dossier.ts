@@ -9,18 +9,24 @@ import type { Examen } from '../../traca/examen';
  */
 export function dossierVide(mode: Mode): DossierExamen {
   return {
+    parcoursActualise: true,
     mode,
     maintenant: '',
     patient: { ageAns: null, poidsKg: null, tailleCm: null, sexe: null },
+    poidsEstime: false,
     creatinine: { valeur: null, dateDosage: null, patientAigu: false, confirmeeMalgreInvraisemblance: false },
     voie: 'veineuse',
     antecedents: {
       reactionContraste: null, asthme: null, maladieCardiaqueSevere: null, autresAllergies: null, thyroide: null,
       insuffisanceCardiaque: null, pathologieRenaleHtaDiabete: null, insuffisanceRenaleAigue: null, dialyse: null,
-      metformine: null, grossessePossible: null, anticoagulation: null,
+      metformine: null, grossessePossible: null, anticoagulation: null, betabloquant: null, antecedentRenal: null, hta: null, diabete: null,
     },
+    antecedentsInconnus: [],
+    autresTraitements: '',
     dernierContraste: null,
+    contrasteRecent: null,
     produitId: '',
+    produitAutre: null,
     calibre: null,
     sitePonction: null,
     veinesFragiles: false,
@@ -51,4 +57,4 @@ export function etapeDuStatut(e: Examen): 'saisie' | 'injection' | 'cloture' {
   return 'cloture';
 }
 
-export const libelleMode = (m: Mode) => (m === 'urgence' ? 'Urgence AVC' : 'Programmé');
+export const libelleMode = (m: Mode, protocole?: string) => (m === 'urgence' ? (!protocole || protocole === 'perfusion' ? 'Urgence AVC' : 'Urgence') : 'Programmé');

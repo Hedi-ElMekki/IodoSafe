@@ -59,10 +59,24 @@ export interface Fourchette {
   max: number;
 }
 
+export interface ProtocoleExamen {
+  id: string;
+  nom: string;
+  statut: 'a_valider';
+  volumeMl: Fourchette | null;
+  volumeMlParKg: number | null;
+  concentrationMinMgIMl: number;
+  concentrationSupposee?: boolean;
+  debitMlS: Fourchette | null;
+  debitProposeMlS: number | null;
+}
+
 export type FormuleCkdEpi = '2009' | '2021';
 export type UniteCreatinine = 'umol_L' | 'mg_L' | 'mg_dL';
 
 export interface ConfigClinique {
+  /** Absent des configurations historiques, qui restent inchangées. */
+  protocolesExamens?: Parametre<ProtocoleExamen[]>;
   meta: {
     /** Version de la configuration (x.y.z), imprimée sur chaque fiche d'injection. */
     version: string;

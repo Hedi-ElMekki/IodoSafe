@@ -51,6 +51,7 @@ export type Action =
   | 'avis_radiologue'
   | 'exporter'
   | 'modifier_config'
+  | 'modifier_config_clinique'
   | 'gerer_comptes'
   | 'restaurer'
   | 'purger';
@@ -64,7 +65,7 @@ const DROITS: Record<Role, readonly Action[]> = {
   manipulateur: ['saisir_examen', 'valider_preparation', 'enregistrer_injection', 'ajouter_incident', 'cloturer', 'annuler', 'exporter'],
   radiologue: [
     'saisir_examen', 'valider_preparation', 'enregistrer_injection', 'ajouter_incident', 'cloturer', 'annuler', 'exporter',
-    'avis_radiologue',
+    'avis_radiologue', 'modifier_config_clinique',
   ],
   referent: ['exporter', 'modifier_config', 'gerer_comptes', 'restaurer', 'purger'],
 };

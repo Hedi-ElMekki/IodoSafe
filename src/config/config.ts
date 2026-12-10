@@ -51,6 +51,7 @@ export const SCHEMA: Record<string, { genre: Genre; obligatoire: boolean }> = {
   'egfr.schwartzAgeValideAns': { genre: 'fourchette', obligatoire: true },
   'egfr.decimalesAffichage': { genre: 'nombre', obligatoire: true },
   'creatinine.uniteLaboratoire': { genre: 'texte', obligatoire: true },
+  'creatinine.seuilEstimeAlerteUmolL': { genre: 'nombre', obligatoire: false },
   'creatinine.umolLParMgDl': { genre: 'nombre', obligatoire: true },
   'creatinine.mgLParMgDl': { genre: 'nombre', obligatoire: true },
   'creatinine.plageVraisemblableMgDl': { genre: 'fourchette', obligatoire: false },
@@ -187,14 +188,14 @@ function controlerGenre(genre: Genre, v: unknown): string | null {
       const ids = ['cerebral', 'perfusion', 'angio_art', 'angio_vein', 'angio_mort', 'rachis_lomb', 'rachis_cerv'];
       const positif = (x: unknown) => estNombre(x) && x > 0;
       const plage = (x: unknown) => x === null || (estObjet(x) && positif(x.min) && positif(x.max) && (x.min as number) <= (x.max as number));
-      return Array.isArray(v) && v.length === ids.length && ids.every((id) => v.filter((p) => estObjet(p) && p.id === id).length === 1) && v.every((p) =>
-        estObjet(p) && typeof p.nom === 'string' && !!p.nom.trim() && p.statut === 'a_valider' &&
+      return Array.isArray(v) && ids.every((id) => v.filter((p) => estObjet(p) && p.id === id).length === 1) && v.every((p) =>
+        estObjet(p) && typeof p.id === 'string' && !!p.id.trim() && v.filter((q) => estObjet(q) && q.id === p.id).length === 1 && typeof p.nom === 'string' && !!p.nom.trim() && p.statut === 'a_valider' &&
         plage(p.volumeMl) && (p.volumeMlParKg === null || positif(p.volumeMlParKg)) &&
         ((p.volumeMl === null) !== (p.volumeMlParKg === null)) && positif(p.concentrationMinMgIMl) &&
         plage(p.debitMlS) && (p.debitProposeMlS === null || (positif(p.debitProposeMlS) && estObjet(p.debitMlS) &&
           (p.debitProposeMlS as number) >= (p.debitMlS.min as number) && (p.debitProposeMlS as number) <= (p.debitMlS.max as number))) &&
         (p.concentrationSupposee === undefined || typeof p.concentrationSupposee === 'boolean'))
-        ? null : 'doit contenir les sept protocoles avec des valeurs positives et cohérentes';
+        ? null : 'doit contenir les protocoles requis, avec des identifiants uniques et des valeurs positives et cohérentes';
     }
   }
 }
@@ -205,7 +206,7 @@ function controlerStructure(c: unknown): string[] {
   const statuts: Statut[] = ['source', 'demo', 'a_valider'];
   for (const [chemin, { genre, obligatoire }] of Object.entries(SCHEMA)) {
     const p = lire(c, chemin);
-    if (chemin === 'protocolesExamens' && p === undefined) continue;
+    if ((chemin === 'protocolesExamens' || chemin === 'creatinine.seuilEstimeAlerteUmolL') && p === undefined) continue;
     if (!estObjet(p) || !('valeur' in p)) {
       erreurs.push(`${chemin} : paramètre absent.`);
       continue;
@@ -251,6 +252,9 @@ function controlerSens(c: ConfigClinique): { erreurs: string[]; avertissements: 
   if (!['2009', '2021'].includes(v(c.egfr.formuleAdulte)!)) erreurs.push('egfr.formuleAdulte doit valoir « 2009 » ou « 2021 ».');
   if (!['umol_L', 'mg_L', 'mg_dL'].includes(v(c.creatinine.uniteLaboratoire)!)) {
     erreurs.push('creatinine.uniteLaboratoire doit valoir « umol_L », « mg_L » ou « mg_dL ».');
+  }
+  if (c.creatinine.seuilEstimeAlerteUmolL && c.creatinine.seuilEstimeAlerteUmolL.unite !== 'µmol/L') {
+    erreurs.push('creatinine.seuilEstimeAlerteUmolL : l’unité doit être µmol/L.');
   }
 
   // Coefficients CKD-EPI : signes attendus par la forme publiée, et valeur sourcée obligatoire.

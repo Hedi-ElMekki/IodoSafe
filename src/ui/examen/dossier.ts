@@ -14,7 +14,7 @@ export function dossierVide(mode: Mode): DossierExamen {
     maintenant: '',
     patient: { ageAns: null, poidsKg: null, tailleCm: null, sexe: null },
     poidsEstime: false,
-    creatinine: { valeur: null, dateDosage: null, patientAigu: false, confirmeeMalgreInvraisemblance: false },
+    creatinine: { valeur: null, clairanceCockcroft: null, dateDosage: null, patientAigu: false, confirmeeMalgreInvraisemblance: false },
     voie: 'veineuse',
     antecedents: {
       reactionContraste: null, asthme: null, maladieCardiaqueSevere: null, autresAllergies: null, thyroide: null,

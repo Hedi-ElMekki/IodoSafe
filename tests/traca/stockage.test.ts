@@ -27,6 +27,22 @@ const compteDe = async (role: string) => (await depot.listerComptes()).find((c) 
 const pinDe = (role: string) => COMPTES_DEMO.find((c) => c.role === role)!.pin;
 
 describe('Premier lancement', () => {
+  it('ajoute les nouveaux protocoles à une configuration existante sans écraser ses valeurs', async () => {
+    await depot.activerSpecificationsFinales(T0);
+    const active = await depot.configActive();
+    const ancienne = structuredClone(active);
+    ancienne.meta.version = '1.0.2';
+    ancienne.protocolesExamens!.valeur = ancienne.protocolesExamens!.valeur!.filter((p) => p.id !== 'abdo_pelvien');
+    ancienne.protocolesExamens!.valeur![0].concentrationMinMgIMl = 333;
+    await depot.enregistrerConfig(ancienne, REFERENT, T0);
+    await depot.ajouterProtocolesInitiaux(T0);
+    const suivante = await depot.configActive();
+    expect(suivante.protocolesExamens!.valeur!.find((p) => p.id === 'abdo_pelvien')).toBeDefined();
+    expect(suivante.protocolesExamens!.valeur![0].concentrationMinMgIMl).toBe(333);
+    expect((await depot.config('1.0.2'))!.protocolesExamens!.valeur!.some((p) => p.id === 'abdo_pelvien')).toBe(false);
+    await depot.ajouterProtocolesInitiaux(T0);
+    expect((await depot.configActive()).meta.version).toBe(suivante.meta.version);
+  });
   it('supporte deux initialisations et mises à jour simultanées', async () => {
     const autre = new Depot(`concurrence-${++n}`);
     try {
@@ -41,7 +57,7 @@ describe('Premier lancement', () => {
     await depot.sauverExamen(ancien);
     await depot.activerSpecificationsFinales(T0);
     expect((await depot.configActive()).egfr.formuleAdulte.valeur).toBe('2021');
-    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(7);
+    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(protocolesInitiaux.protocoles.length);
     expect((await depot.config('1.0.0'))?.egfr.formuleAdulte.valeur).toBe('2009');
     await depot.activerSpecificationsFinales(T0);
     expect(await depot.versions()).toEqual(['1.0.0', '1.0.1']);
@@ -180,7 +196,7 @@ describe('Configuration versionnée', () => {
     const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Protocoles', date: '2026-11-11' }).config!;
     await expect(depot.enregistrerConfig(v, MANIP, T0)).rejects.toThrow(ErreurDroit);
     await depot.enregistrerConfig(v, RADIO, T0, config.meta.version);
-    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(7);
+    expect((await depot.configActive()).protocolesExamens?.valeur).toHaveLength(protocolesInitiaux.protocoles.length);
     expect((await depot.config('1.0.0'))?.protocolesExamens).toBeUndefined();
     expect((await depot.journalApp()).at(-1)?.par).toEqual(RADIO);
     await expect(depot.enregistrerConfig({ ...v, meta: { ...v.meta, version: '1.0.2' } }, RADIO, T0, '1.0.0')).rejects.toThrow('configuration active a changé');
@@ -234,6 +250,15 @@ describe('Configuration versionnée', () => {
     await depot.enregistrerConfig(v, RADIO, T0, '1.0.0');
     expect((await depot.configActive()).catheter.debitMaxMlSParCalibre.valeur!['18G']).toBe(4);
     expect((await depot.config('1.0.0'))?.catheter.debitMaxMlSParCalibre.valeur!['18G']).toBeNull();
+  });
+
+  it('permet au radiologue de versionner un seuil indicatif tout en gardant l’ancienne configuration', async () => {
+    const modifiee = structuredClone(config);
+    modifiee.creatinine.seuilEstimeAlerteUmolL = { valeur: 200, unite: 'µmol/L', statut: 'a_valider', origine: 'Seuil fictif pour test' };
+    const v = nouvelleVersion(config, modifiee, { auteur: RADIO.nom, commentaire: 'Seuil', date: '2026-11-11' }).config!;
+    await depot.enregistrerConfig(v, RADIO, T0, config.meta.version);
+    expect((await depot.configActive()).creatinine.seuilEstimeAlerteUmolL?.valeur).toBe(200);
+    expect((await depot.config('1.0.0'))?.creatinine.seuilEstimeAlerteUmolL).toBeUndefined();
   });
 });
 

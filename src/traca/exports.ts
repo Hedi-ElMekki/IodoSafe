@@ -8,6 +8,7 @@ import { DECIMALES } from '../domain/affichage';
 import { type DossierExamen, analyser } from '../domain/alertes';
 import { ajouterJours, jourLocal, lireDate } from '../domain/dates';
 import { doseGI, trouverProduit } from '../domain/dose';
+import { creatinineDepuisCockcroft } from '../domain/clairance';
 import { type Auteur, exigerDroit } from './comptes';
 import { type Examen, LIBELLES_STATUT, avisEnAttente } from './examen';
 
@@ -48,7 +49,7 @@ function cellule(v: string | number | null): string {
 
 const COLONNES = [
   'Numéro examen', 'Mode', 'Statut', 'Créé le', 'Créé par', 'Version configuration', 'Type examen',
-  'Âge (ans)', 'Poids (kg)', 'Poids estimé', 'Sexe', 'eDFG', 'Formule eDFG', 'Anticoagulation', 'Bêtabloquant', 'Produit', 'Lot', 'Péremption', 'Calibre', 'Produit périmé',
+  'Âge (ans)', 'Poids (kg)', 'Poids estimé', 'Sexe', 'Clairance de la créatinine (mL/min)', 'Créatinine estimée indicative (µmol/L)', 'eDFG', 'Formule eDFG', 'Anticoagulation', 'Bêtabloquant', 'Produit', 'Lot', 'Péremption', 'Calibre', 'Produit périmé',
   'Volume proposé (mL)', 'Iode proposé (gI)', 'Volume choisi (mL)', 'Iode choisi (gI)', 'Débit choisi (mL/s)',
   'Volume injecté (mL)', 'Iode injecté (gI)', 'Débit injecté (mL/s)', 'Heure injection', 'Injection saisie par',
   'Préparation validée par', 'Alertes', 'Avis radiologue', 'Avis en attente', 'Incidents', 'Clôturé le', 'Clôturé par', 'Motif annulation',
@@ -82,6 +83,8 @@ export function historiqueCsv(examens: Examen[], configs: Map<string, ConfigClin
       e.dossier.patient.poidsKg,
       e.dossier.poidsEstime ? 'oui' : 'non',
       e.dossier.patient.sexe,
+      e.dossier.creatinine.clairanceCockcroft ?? null,
+      config && e.dossier.creatinine.clairanceCompatibleCockcroft ? creatinineDepuisCockcroft({ clairance: e.dossier.creatinine.clairanceCockcroft ?? null, ageAns: e.dossier.patient.ageAns, poidsKg: e.dossier.patient.poidsKg, sexe: e.dossier.patient.sexe, ageAdulteAns: config.patient.ageAdulteAns.valeur! }) : null,
       a.dfg.calcule && a.dfgFiable ? a.dfg.valeurAffichee : null,
       a.dfg.calcule ? a.dfg.formule : null,
       e.dossier.antecedentsInconnus?.includes('anticoagulation') ? 'inconnu' : ouiNon(e.dossier.antecedents.anticoagulation),

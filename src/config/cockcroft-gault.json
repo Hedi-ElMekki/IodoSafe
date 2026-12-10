@@ -1,0 +1,6 @@
+{
+  "coefficientHomme": 1.23,
+  "coefficientFemme": 1.04,
+  "ageLimiteAns": 140,
+  "origine": "Formule inverse fournie par l'utilisateur ; Cockcroft et Gault (1976), à valider."
+}

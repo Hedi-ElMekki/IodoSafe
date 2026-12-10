@@ -4,6 +4,7 @@
 
 ## Limites de la comparaison
 
+- **Mise à jour :** l'application permet de saisir la clairance et la créatinine. Après confirmation que la clairance provient de Cockcroft-Gault avec les mêmes données, elle peut afficher une estimation inverse. Celle-ci ne remplace pas une créatinine dosée et n'est pas utilisée pour le DFGe. Une alerte indicative non bloquante peut être configurée ; son seuil est vide tant que le service ne le fixe pas. Les diapositives ne permettent pas d'obtenir une créatinine dosée fiable à partir de la clairance fournie.
 - Les diapositives donnent une **clairance de la créatinine en mL/min**, tandis que le prototype utilise le **DFGe en mL/min/1,73 m²**, calculé à partir de la créatinine, de l'âge et du sexe. La clairance fournie ne doit pas être saisie comme créatinine ou DFGe. La décision de l'équipe prévoit de ne pas utiliser la clairance mesurée dans cette version.
 - Les cas ne fournissent généralement pas toutes les données demandées par l'application : créatinine sanguine, poids, date du dosage, voie, produit ou antécédents. Des champs manquants produisent donc légitimement des alertes. Aucun résultat global « possible », « précaution » ou « contre-indiquée » ne peut être comparé fidèlement à partir de ces seules données.
 - Plusieurs demandes concernent des scanners thoraciques, abdomino-pelviens ou thoraco-abdomino-pelviens, absents des sept protocoles du prototype. Il ne faut pas leur substituer un autre examen comme s'il s'agissait du cas réel.
@@ -27,5 +28,7 @@
 ## Tests ajoutés
 
 `tests/domain/contrast-quest.test.ts` vérifie les comportements partiels des cas 5, 7, 8, 9 et 10. Les informations absentes restent vides ; ces vérifications ne remplacent ni les cas complets ni la validation des résultats attendus par le professeur ou le radiologue.
+
+La même suite vérifie que la saisie des neuf valeurs chiffrées de clairance des diapositives, sans confirmation de la méthode, ne modifie ni le DFGe ni les alertes. Le cas 5 n'indique pas de clairance chiffrée. L'estimation inverse n'est calculable qu'après confirmation de la méthode et des données ; aucune de ces estimations ne constitue un dosage.
 
 Pour constituer de véritables jeux de tests de bout en bout, il faut faire compléter les données manquantes et décider avec l'équipe si les examens hors périmètre doivent être ajoutés. Les exemples de DFGe à créer pour tester les seuils doivent être clairement identifiés comme des **cas synthétiques distincts**, pas comme les clairances mesurées des diapositives.

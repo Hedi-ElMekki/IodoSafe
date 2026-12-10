@@ -30,7 +30,7 @@ describe('Configuration par défaut', () => {
 
   it('contient exactement les 43 paramètres du schéma', () => {
     expect(params.length).toBe(43);
-    expect(params.map((p) => p.chemin).sort()).toEqual(Object.keys(SCHEMA).filter((p) => p !== 'protocolesExamens').sort());
+    expect(params.map((p) => p.chemin).sort()).toEqual(Object.keys(SCHEMA).filter((p) => !['protocolesExamens', 'creatinine.seuilEstimeAlerteUmolL'].includes(p)).sort());
   });
 
   it('chaque paramètre indique son origine', () => {

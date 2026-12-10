@@ -24,6 +24,15 @@ const injecter = (e: Examen, volumeMl: number, quand = apres(3), autres: Partial
   enregistrerInjection(e, { heure: apres(2), volumeMl, debitMlS: e.preparation!.debitMlS, lot: 'LOT-A1', peremption: null, ...autres }, MANIP, quand, config);
 
 describe('Examen sans particularité, de bout en bout', () => {
+  it('une alerte rouge de créatinine estimée reste traçable sans bloquer la préparation', () => {
+    const c = avec((x) => { x.creatinine.seuilEstimeAlerteUmolL = { valeur: 200, unite: 'µmol/L', statut: 'a_valider', origine: 'Seuil fictif de test' }; });
+    const d = dossier('programme', (x) => { x.creatinine.clairanceCockcroft = 25; x.creatinine.clairanceCompatibleCockcroft = true; });
+    const e = creerExamen({ id: 'estimation-test', numeroExamen: 'ESTIMATION', dossier: d }, MANIP, T0, c);
+    expect(e.analyse.alertes.find((a) => a.code === 'CREATININE_ESTIMEE_ELEVEE')).toMatchObject({ gravite: 'attention', radiologue: 'apres_coup' });
+    const prepare = validerPreparation(e, null, MANIP, apres(1), c);
+    expect(prepare.statut).toBe('prepare');
+    expect(avisEnAttente(prepare).some((a) => a.code === 'CREATININE_ESTIMEE_ELEVEE')).toBe(true);
+  });
   it.each(['urgence', 'programme'] as const)('%s : créer → valider → injecter → clôturer, tout est tracé', (mode) => {
     const e0 = nouvelExamen(mode);
     expect(e0.statut).toBe('en_cours');

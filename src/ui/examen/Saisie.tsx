@@ -6,6 +6,7 @@ import { type Analyse, type DossierExamen, type SitePonction, type Voie, analyse
 import { Bouton, Carte, CarteAlerte, Champ, Libelle, Pastilles, Segmente } from '../kit';
 import { ecrireNombre, lireNombre, uniteCreatinine } from './dossier';
 import { Proposition } from './Proposition';
+import { creatinineDepuisCockcroft } from '../../domain/clairance';
 
 type Antecedent = keyof DossierExamen['antecedents'];
 const ANTECEDENTS: [Antecedent, string][] = [
@@ -41,12 +42,12 @@ const SITES: { valeur: SitePonction; libelle: string }[] = [
 ];
 
 /** Champ numérique : garde le texte tapé (« 74, » en cours de frappe) et remonte le nombre lu. */
-function ChampNombre({ libelle, valeur, surChange, aide, className }:
-  { libelle: ReactNode; valeur: number | null; surChange: (n: number | null) => void; aide?: ReactNode; className?: string }) {
+function ChampNombre({ libelle, valeur, surChange, aide, className, positif = false }:
+  { libelle: ReactNode; valeur: number | null; surChange: (n: number | null) => void; aide?: ReactNode; className?: string; positif?: boolean }) {
   const [texte, setTexte] = useState(ecrireNombre(valeur));
   const illisible = texte.trim() !== '' && lireNombre(texte) === null;
   return (
-    <Champ libelle={libelle} inputMode="decimal" value={texte} className={className} aide={aide} erreur={illisible ? 'Nombre illisible.' : null}
+    <Champ libelle={libelle} inputMode="decimal" value={texte} className={className} aide={aide} erreur={illisible ? 'Nombre illisible.' : positif && valeur !== null && valeur <= 0 ? 'Saisir une valeur supérieure à zéro.' : null}
       onChange={(e) => { setTexte(e.target.value); surChange(lireNombre(e.target.value)); }} />
   );
 }
@@ -61,9 +62,10 @@ export function Saisie({ dossierInitial, config, surContinuer }:
   const [details, setDetails] = useState(dossierInitial.patient.tailleCm !== null);
   const analyse = useMemo(() => analyseMaintenant(d, config), [d, config]);
   const urgence = d.mode === 'urgence';
+  const estimation = d.creatinine.clairanceCompatibleCockcroft ? creatinineDepuisCockcroft({ clairance: d.creatinine.clairanceCockcroft ?? null, ageAns: d.patient.ageAns, poidsKg: d.patient.poidsKg, sexe: d.patient.sexe, ageAdulteAns: config.patient.ageAdulteAns.valeur! }) : null;
 
-  const patient = (p: Partial<DossierExamen['patient']>) => setD((x) => ({ ...x, patient: { ...x.patient, ...p } }));
-  const creat = (c: Partial<DossierExamen['creatinine']>) => setD((x) => ({ ...x, creatinine: { ...x.creatinine, ...c } }));
+  const patient = (p: Partial<DossierExamen['patient']>) => setD((x) => ({ ...x, patient: { ...x.patient, ...p }, creatinine: { ...x.creatinine, clairanceCompatibleCockcroft: false } }));
+  const creat = (c: Partial<DossierExamen['creatinine']>) => setD((x) => ({ ...x, creatinine: { ...x.creatinine, ...c, ...('clairanceCockcroft' in c ? { clairanceCompatibleCockcroft: false } : {}) } }));
   const ant = (k: Antecedent, v: boolean | 'inconnu') => setD((x) => {
     const antecedents = { ...x.antecedents, [k]: v === 'inconnu' ? null : v };
     if (['antecedentRenal', 'hta', 'diabete'].includes(k)) {
@@ -108,6 +110,8 @@ export function Saisie({ dossierInitial, config, surContinuer }:
 
         <Carte titre="Fonction rénale" action={analyse.dfg.calcule ? (
           <span className="rounded-full bg-accent-subtle px-3 py-1 text-sm font-semibold text-accent-fonce">eDFG {analyse.dfg.texte} mL/min/1,73 m²</span>
+        ) : analyse.dfgIndirect?.calcule ? (
+          <span className="rounded-full bg-accent-subtle px-3 py-1 text-sm font-semibold text-accent-fonce">DFGe indirect {analyse.dfgIndirect.texte} mL/min/1,73 m²</span>
         ) : undefined}>
           <div className="grid gap-4 sm:grid-cols-2">
             <ChampNombre libelle={<>Créatinine <span className="normal-case">({uniteCreatinine(config)})</span></>} valeur={d.creatinine.valeur}
@@ -115,6 +119,20 @@ export function Saisie({ dossierInitial, config, surContinuer }:
             <Champ libelle="Date du dosage" type="date" value={d.creatinine.dateDosage ?? ''}
               onChange={(e) => creat({ dateDosage: e.target.value || null })} />
           </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <ChampNombre libelle="Clairance de la créatinine (mL/min)" valeur={d.creatinine.clairanceCockcroft ?? null} positif
+              surChange={(n) => creat({ clairanceCockcroft: n })} aide="Facultative ; ne remplace pas le dosage de créatinine." />
+          </div>
+          {d.creatinine.clairanceCockcroft != null && <div className="mt-3 flex flex-col gap-2">
+            <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={d.creatinine.clairanceCompatibleCockcroft ?? false} onChange={(e) => creat({ clairanceCompatibleCockcroft: e.target.checked })} />
+              Je confirme que cette clairance a été calculée par Cockcroft-Gault avec les mêmes âge, poids et sexe.</label>
+            {d.creatinine.clairanceCompatibleCockcroft && <div className="rounded-champ bg-page p-4">
+              <p className="font-semibold">Créatinine estimée : {estimation === null ? 'non calculable' : `${estimation.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} µmol/L`}</p>
+              {analyse.dfgIndirect?.calcule && <p className="font-semibold">DFGe indirect : {analyse.dfgIndirect.texte} mL/min/1,73 m² ({analyse.dfgIndirect.formule})</p>}
+              <p className="text-sm">Estimation indirecte chez l’adulte : calculée à partir d’une créatinine reconstruite, non mesurée. Elle ne remplace pas un dosage ni un DFGe de laboratoire et ne guide pas les règles cliniques automatiques.</p>
+              {config.creatinine.seuilEstimeAlerteUmolL?.valeur == null && <p className="text-sm font-semibold">Seuil d’alerte non défini par le service : aucune alerte chiffrée n’est active.</p>}
+            </div>}
+          </div>}
           {invraisemblable && (
             <label className="mt-3 flex min-h-12 items-center gap-3 font-medium">
               <input type="checkbox" className="h-6 w-6 accent-accent" checked={d.creatinine.confirmeeMalgreInvraisemblance}

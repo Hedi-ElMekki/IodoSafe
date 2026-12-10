@@ -28,7 +28,7 @@ export default function App() {
   const chargerConfig = useCallback(async () => setConfig(await depot.configActive()), []);
   useEffect(() => {
     const maintenant = new Date().toISOString();
-    depot.initialiser(maintenant).then(() => depot.activerSpecificationsFinales(maintenant)).then(chargerConfig).catch((e: Error) => setErreur(e.message));
+    depot.initialiser(maintenant).then(() => depot.activerSpecificationsFinales(maintenant)).then(() => depot.ajouterProtocolesInitiaux(maintenant)).then(chargerConfig).catch((e: Error) => setErreur(e.message));
   }, [chargerConfig]);
 
   // Appareil partagé : déconnexion après une période sans action.

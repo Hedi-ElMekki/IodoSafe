@@ -137,6 +137,8 @@ export interface ConfigClinique {
   };
 
   creatinine: {
+    /** Absent des versions historiques ; aucun seuil tant que le service ne l'a pas fixé. */
+    seuilEstimeAlerteUmolL?: Parametre<number>;
     uniteLaboratoire: Parametre<UniteCreatinine>;
     umolLParMgDl: Parametre<number>;
     mgLParMgDl: Parametre<number>;

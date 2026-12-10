@@ -17,7 +17,7 @@ const RAISONS: Record<RaisonDoseNonCalculee, string> = {
 
 /** Lignes du calcul, de l'eDFG au rinçage. */
 export function detailCalcul(a: Analyse): string[] {
-  return [...(a.dfg.calcule ? a.dfg.detail : []), ...(a.dose.calculee ? a.dose.detail : []), ...(a.injection?.detail ?? [])];
+  return [...(a.dfg.calcule ? a.dfg.detail : a.dfgIndirect?.calcule ? ['DFGe indirect : créatinine reconstruite, non dosée', ...a.dfgIndirect.detail] : []), ...(a.dose.calculee ? a.dose.detail : []), ...(a.injection?.detail ?? [])];
 }
 
 export function Proposition({ analyse, direct = false }: { analyse: Analyse; direct?: boolean }) {

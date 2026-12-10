@@ -33,6 +33,19 @@ export function ReglesCliniques({ config, utilisateur, depot, surChangement }: {
   return <div className="flex flex-col gap-4">
     <h2 className="text-[22px] font-semibold">Valeurs des règles cliniques</h2>
     <Bandeau niveau="attention">Les valeurs modifiées s’appliquent aux nouveaux examens. Une valeur vide reste à valider ; les formules et les règles de décision ne sont pas modifiées.</Bandeau>
+    <fieldset className="rounded-champ border border-bordure p-4"><legend className="font-semibold">Seuil d’alerte de la créatinine estimée (µmol/L)</legend>
+      <p className="text-sm">À définir avec le service. En l’absence de seuil, aucune alerte chiffrée ne se déclenche.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label>Seuil<input type="number" min="0" step="any" className="block w-full rounded border border-bordure p-2" disabled={!modifiable} value={brouillon.creatinine.seuilEstimeAlerteUmolL?.valeur ?? ''} onChange={(e) => {
+          const valeur = nombre(e.target.value);
+          setBrouillon((x) => ({ ...x, creatinine: { ...x.creatinine, seuilEstimeAlerteUmolL: { valeur, unite: 'µmol/L', statut: 'a_valider', origine: x.creatinine.seuilEstimeAlerteUmolL?.origine ?? 'Seuil à fixer par le service' } } }));
+        }} /></label>
+        <label>Source<input className="block w-full rounded border border-bordure p-2" disabled={!modifiable} value={brouillon.creatinine.seuilEstimeAlerteUmolL?.origine ?? 'Seuil à fixer par le service'} onChange={(e) => {
+          const origine = e.target.value;
+          setBrouillon((x) => ({ ...x, creatinine: { ...x.creatinine, seuilEstimeAlerteUmolL: { valeur: x.creatinine.seuilEstimeAlerteUmolL?.valeur ?? null, unite: 'µmol/L', statut: 'a_valider', origine } } }));
+        }} /></label>
+      </div>
+    </fieldset>
     {REGLES_CLINIQUES.map((r) => {
       const p = lireRegle(brouillon, r.chemin);
       const fourchette = typeof p.valeur === 'object' && p.valeur !== null ? p.valeur as Fourchette : null;

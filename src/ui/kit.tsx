@@ -191,7 +191,7 @@ export function Bandeau({ niveau, titre, children, action, role }:
 
 /** Alerte d'analyse : complète (titre, message, règle, source) ou compacte (titre seul). */
 export function CarteAlerte({ alerte, compacte = false }: { alerte: Alerte; compacte?: boolean }) {
-  const g = GRAVITES[alerte.gravite];
+  const g = ['CREATININE_ESTIMEE_ELEVEE', 'CLAIRANCE_METFORMINE_PRECAUTION'].includes(alerte.code) ? { ...GRAVITES.bloquant, mot: 'ALERTE NON BLOQUANTE' } : GRAVITES[alerte.gravite];
   return (
     <div className={`flex gap-3 rounded-champ p-3 ${g.fond}`}>
       <Icone nom={g.icone} className={`mt-0.5 h-5 w-5 ${g.texte}`} />

@@ -48,6 +48,15 @@ const insuffisant = (d: DossierExamen) => {
 };
 
 describe('Bêtabloquants et hydratation', () => {
+  it('alerte sans bloquer pour une estimation confirmée au-dessus d’un seuil fictif configuré', () => {
+    const c = avec((x) => { x.creatinine.seuilEstimeAlerteUmolL = { valeur: 200, unite: 'µmol/L', statut: 'a_valider', origine: 'Seuil fictif pour test' }; });
+    const d = dossier('programme', (x) => { x.creatinine.clairanceCockcroft = 25; x.creatinine.clairanceCompatibleCockcroft = true; });
+    const a = alerte(analyse(d, c), 'CREATININE_ESTIMEE_ELEVEE');
+    expect(a).toMatchObject({ gravite: 'attention', radiologue: 'apres_coup', clotureSansAvisInterdite: false });
+    expect(a?.regle).toContain('200');
+    d.creatinine.clairanceCompatibleCockcroft = false;
+    expect(alerte(analyse(d, c), 'CREATININE_ESTIMEE_ELEVEE')).toBeUndefined();
+  });
   it('classe le terrain rénal sans créatinine en information dans le nouveau parcours', () => {
     const r = analyse(dossier('programme', (d) => { d.parcoursActualise = true; d.creatinine.valeur = null; d.antecedents.pathologieRenaleHtaDiabete = true; }));
     expect(alerte(r, 'DOSAGE_A_PROPOSER')?.gravite).toBe('info');
@@ -253,6 +262,20 @@ describe('Créatinine : validité, absence, saisie (§8.1, §9.4, §10.3, Q19, Q
 });
 
 describe('Metformine (§8.2)', () => {
+  it('signale le cas pédagogique sur la clairance sans la convertir en DFGe', () => {
+    const d = dossier('urgence', (x) => { x.creatinine.valeur = null; x.creatinine.clairanceCockcroft = 29; x.antecedents.metformine = true; });
+    const r = analyse(d);
+    const a = alerte(r, 'CLAIRANCE_METFORMINE_PRECAUTION');
+    expect(a).toMatchObject({ gravite: 'attention', radiologue: 'apres_coup', clotureSansAvisInterdite: false });
+    expect(a?.message).toContain("jour de l'examen pendant 48 h");
+    expect(a?.message).toContain('hydratation');
+    expect(r.dfg.calcule).toBe(false);
+    d.creatinine.clairanceCockcroft = 30;
+    expect(alerte(analyse(d), 'CLAIRANCE_METFORMINE_PRECAUTION')).toBeUndefined();
+    d.creatinine.clairanceCockcroft = 29;
+    d.antecedents.metformine = false;
+    expect(alerte(analyse(d), 'CLAIRANCE_METFORMINE_PRECAUTION')).toBeUndefined();
+  });
   const metf = (mode: Mode, f: (d: DossierExamen) => void = () => {}) =>
     analyse(dossier(mode, (d) => {
       d.antecedents.metformine = true;

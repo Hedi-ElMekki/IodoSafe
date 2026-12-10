@@ -20,6 +20,8 @@ import { type Hydratation, hydratation } from './hydratation';
 import { type PropositionInjection, proposerInjection } from './injection';
 import { comparer, estPositif, fr, frFixe, position } from './nombres';
 import type { Sexe } from './types';
+import { creatinineDepuisCockcroft } from './clairance';
+import casProfesseur from '../config/cas-professeur.json';
 
 export type Mode = 'urgence' | 'programme';
 export type Voie = 'veineuse' | 'arterielle_premier_passage' | 'arterielle_second_passage';
@@ -41,6 +43,10 @@ export interface DossierExamen {
   creatinine: {
     /** Dans l'unité du laboratoire (configuration). */
     valeur: number | null;
+    /** Saisie informative en mL/min ; nom historique conservé pour les dossiers enregistrés. */
+    clairanceCockcroft?: number | null;
+    /** Confirmation que la clairance a été calculée avec Cockcroft-Gault et les mêmes données. */
+    clairanceCompatibleCockcroft?: boolean;
     /** AAAA-MM-JJ (jour du dosage) ou date-heure ISO. */
     dateDosage: string | null;
     /** Patient hospitalisé ou pathologie aiguë : validité du dosage plus courte (§8.1). */
@@ -125,6 +131,8 @@ export const CODES_ALERTE = [
   'CREATININE_INVALIDE',
   'CREATININE_INVRAISEMBLABLE',
   'CREATININE_CONFIRMEE',
+  'CREATININE_ESTIMEE_ELEVEE',
+  'CLAIRANCE_METFORMINE_PRECAUTION',
   'VRAISEMBLANCE_NON_CONFIGUREE',
   'SEXE_MANQUANT',
   'SCHWARTZ_HORS_VALIDATION',
@@ -166,6 +174,8 @@ export interface Alerte {
 
 export interface Analyse {
   dfg: ResultatDfg;
+  /** Estimation indicative dérivée de Cockcroft-Gault, distincte du DFGe sur dosage. */
+  dfgIndirect?: ResultatDfg | null;
   /** eDFG utilisable pour les décisions : calculé, et créatinine vraisemblable ou confirmée. */
   dfgFiable: boolean;
   dose: PropositionDose;
@@ -232,6 +242,19 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
 
   // ---------- Calculs ----------
   const dfg = calculerDfg({ ageAns: p.ageAns, sexe: p.sexe, tailleCm: p.tailleCm, creatinine: d.creatinine.valeur }, config);
+  const creatinineEstimee = d.creatinine.clairanceCompatibleCockcroft ? creatinineDepuisCockcroft({ clairance: d.creatinine.clairanceCockcroft ?? null, ageAns: p.ageAns, poidsKg: p.poidsKg, sexe: p.sexe, ageAdulteAns: config.patient.ageAdulteAns.valeur! }) : null;
+  const unite = config.creatinine.uniteLaboratoire.valeur;
+  const estimeeMgDl = creatinineEstimee === null ? null : creatinineEstimee / config.creatinine.umolLParMgDl.valeur!;
+  const estimeeUniteLabo = estimeeMgDl === null ? null : unite === 'umol_L' ? creatinineEstimee : unite === 'mg_L' ? estimeeMgDl * config.creatinine.mgLParMgDl.valeur! : estimeeMgDl;
+  const dfgIndirect = d.creatinine.valeur === null && estimeeUniteLabo !== null
+    ? calculerDfg({ ageAns: p.ageAns, sexe: p.sexe, tailleCm: p.tailleCm, creatinine: estimeeUniteLabo }, config) : null;
+  const seuilEstime = config.creatinine.seuilEstimeAlerteUmolL?.valeur ?? null;
+  if (creatinineEstimee !== null && seuilEstime !== null && creatinineEstimee >= seuilEstime) {
+    avisApresCoup('CREATININE_ESTIMEE_ELEVEE', 'Créatinine estimée élevée — alerte non bloquante',
+      'Estimation issue de la clairance, non équivalente à un dosage. Vérifier avec le radiologue et le laboratoire ; elle ne remplace pas le DFGe.',
+      `Estimation ${fr(creatinineEstimee, D.creatinineMgDl)} µmol/L ≥ seuil ${fr(seuilEstime, D.creatinineMgDl)} µmol/L`,
+      config.creatinine.seuilEstimeAlerteUmolL?.origine ?? 'Seuil du service à valider');
+  }
   const dose = proposerDose({ ageAns: p.ageAns, poidsKg: p.poidsKg, produitId: d.produitId, produitAutre: d.produitAutre, sansPropositionPediatrique: d.parcoursActualise === true, protocole: d.protocole }, config);
   // Le volume et le débit choisis sont contrôlés séparément : un débit invalide ne doit pas masquer
   // un écart sur le volume (vérification n° 2).
@@ -504,6 +527,13 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   // ---------- Metformine (§8.2) ----------
   if (a.metformine === true) {
     const duree = config.metformine.dureeArretHeures.valeur!;
+    const clairance = d.creatinine.clairanceCockcroft;
+    if (clairance != null && estPositif(clairance) && clairance < casProfesseur.seuilClairanceMlMin) {
+      avisApresCoup('CLAIRANCE_METFORMINE_PRECAUTION', 'Clairance basse et metformine — précaution',
+        `Selon le cas pédagogique : arrêt de la metformine à partir du jour de l'examen pendant ${duree} h et hydratation à discuter avec le médecin. Vérifier la méthode de clairance et la fonction rénale ; décision médicale.`,
+        `Clairance saisie ${fr(clairance, 1)} mL/min < ${casProfesseur.seuilClairanceMlMin} ; metformine déclarée. La clairance ne remplace pas le DFGe.`,
+        casProfesseur.source);
+    }
     const motif =
       d.voie === 'arterielle_premier_passage'
         ? 'voie artérielle de premier passage'
@@ -652,6 +682,7 @@ export function analyser(d: DossierExamen, config: ConfigClinique): Analyse {
   alertes.sort((x, y) => ORDRE.indexOf(x.gravite) - ORDRE.indexOf(y.gravite));
   return {
     dfg,
+    dfgIndirect,
     dfgFiable,
     dose,
     injection,

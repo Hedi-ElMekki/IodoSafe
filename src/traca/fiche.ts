@@ -10,6 +10,7 @@ import type { Alerte, Voie } from '../domain/alertes';
 import { DECIMALES as D } from '../domain/affichage';
 import { LIBELLES_UNITE } from '../domain/creatinine';
 import { doseGI, trouverProduit } from '../domain/dose';
+import { creatinineDepuisCockcroft } from '../domain/clairance';
 import { jourLocal, lireDate } from '../domain/dates';
 import { ecartPct } from '../domain/ecart';
 import { comparer, fr } from '../domain/nombres';
@@ -101,6 +102,7 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
 
   // Patient : identifiant d'examen seulement, jamais de nom (Q29).
   const creat = d.creatinine;
+  const estimee = creat.clairanceCompatibleCockcroft ? creatinineDepuisCockcroft({ clairance: creat.clairanceCockcroft ?? null, ageAns: p.ageAns, poidsKg: p.poidsKg, sexe: p.sexe, ageAdulteAns: config.patient.ageAdulteAns.valeur! }) : null;
   const unite = LIBELLES_UNITE[config.creatinine.uniteLaboratoire.valeur!];
   const patient: Ligne[] = [
     ...(d.protocole ? [{ libelle: 'Type d’examen', valeur: `${d.protocole.nom} — protocole à valider`, signale: true }] : []),
@@ -108,6 +110,10 @@ export function construireFiche(e: Examen, config: ConfigClinique, imprimeeLe: s
     { libelle: 'Poids', valeur: p.poidsKg === null ? NR : `${fr(p.poidsKg, D.poidsKg)} kg${d.poidsEstime ? ' (estimé)' : ''}`, signale: p.poidsKg === null || d.poidsEstime },
     { libelle: 'Taille', valeur: p.tailleCm === null ? NR : `${fr(p.tailleCm, D.tailleCm)} cm` },
     { libelle: 'Sexe', valeur: p.sexe === null ? NR : p.sexe === 'F' ? 'Femme' : 'Homme' },
+    ...(creat.clairanceCockcroft != null ? [
+      { libelle: 'Clairance de la créatinine saisie', valeur: `${fr(creat.clairanceCockcroft, D.creatinineMgDl)} mL/min` },
+      ...(creat.clairanceCompatibleCockcroft ? [{ libelle: 'Créatinine estimée (Cockcroft-Gault inversé)', valeur: estimee === null ? 'Non calculable' : `${fr(estimee, D.creatinineMgDl)} µmol/L — estimation indicative, pas un dosage`, signale: true }] : []),
+    ] : []),
     {
       libelle: 'Créatinine',
       valeur: creat.valeur === null ? NR : `${fr(creat.valeur, D.creatinineMgDl)} ${unite}, dosée le ${creat.dateDosage ?? NR}` +

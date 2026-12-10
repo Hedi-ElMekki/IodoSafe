@@ -12,6 +12,13 @@ describe("Fiche d'injection", () => {
   const e = cloturer(examenInjecte('urgence', undefined, 45), MANIP, apres(4));
   const f = construireFiche(e, config, apres(5));
 
+  it('reporte la clairance saisie sans afficher de créatinine estimée', () => {
+    const examen = examenInjecte('urgence', (d) => { d.creatinine.clairanceCockcroft = 29; });
+    const fiche = construireFiche(examen, config, apres(5));
+    expect(ligne(fiche, 'Patient', 'Clairance de la créatinine saisie')?.valeur).toBe('29 mL/min');
+    expect(JSON.stringify(fiche)).not.toMatch(/créatinine estimée/i);
+  });
+
   it('porte l’avertissement « prototype, ne pas utiliser sur patient » (Q33)', () => {
     expect(f.avertissement).toBe(AVERTISSEMENT_PROTOTYPE);
     expect(f.avertissement).toMatch('NE PAS UTILISER SUR PATIENT');

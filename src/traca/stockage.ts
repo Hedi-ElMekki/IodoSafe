@@ -154,6 +154,27 @@ export class Depot {
     });
   }
 
+  /** Ajoute les nouveaux protocoles sans modifier les protocoles ni les examens existants. */
+  async ajouterProtocolesInitiaux(maintenant: string): Promise<void> {
+    await this.db.transaction('rw', this.db.configs, this.db.reglages, this.db.journal, async () => {
+      const ancienne = await this.configActive();
+      const config = structuredClone(ancienne);
+      const liste = config.protocolesExamens?.valeur;
+      if (!liste) return;
+      const ajouts = protocolesInitiaux.protocoles.filter((p) => !liste.some((x) => x.id === p.id));
+      if (!ajouts.length) return;
+      liste.push(...structuredClone(ajouts) as import('../config/types').ProtocoleExamen[]);
+      let version = versionSuivante(ancienne.meta.version);
+      while (await this.db.configs.get(version)) version = versionSuivante(version);
+      config.meta = { version, date: maintenant.split('T')[0], auteur: 'Mise à jour du prototype', commentaire: 'Ajout de protocoles de démonstration à valider.' };
+      const { erreurs } = controlerConfig(config);
+      if (erreurs.length) throw new Error(`Ajout de protocoles refusé : ${erreurs.join(' ')}`);
+      await this.db.configs.add({ version, config, enregistreeLe: maintenant, par: null });
+      await this.db.reglages.put({ cle: 'configActive', valeur: version });
+      await this.noter(null, maintenant, 'configuration', `Protocoles ajoutés en version ${version} : ${ajouts.map((p) => p.nom).join(', ')}.`);
+    });
+  }
+
   noter(par: Auteur | null, quand: string, action: string, detail: string) {
     return this.db.journal.add({ quand, par, action, detail });
   }
@@ -256,6 +277,10 @@ export class Depot {
           const nouveau = lireRegle(config, r.chemin);
           if (nouveau.unite !== ancien.unite) throw new Error('Les unités des règles ne peuvent pas être modifiées.');
           ecrireRegle(comparaison, r.chemin, nouveau);
+        }
+        if (config.creatinine.seuilEstimeAlerteUmolL) {
+          if (config.creatinine.seuilEstimeAlerteUmolL.unite !== 'µmol/L') throw new Error('Unité du seuil de créatinine estimée invalide.');
+          comparaison.creatinine.seuilEstimeAlerteUmolL = config.creatinine.seuilEstimeAlerteUmolL;
         }
         if (canonique({ ...comparaison, meta: null, protocolesExamens: null }) !== canonique({ ...config, meta: null, protocolesExamens: null })) {
           throw new Error('Le radiologue ne peut modifier que les protocoles et règles cliniques autorisés.');

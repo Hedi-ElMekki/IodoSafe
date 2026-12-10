@@ -228,6 +228,7 @@ export function obstaclesValidation(e: Examen): string[] {
   }
   if (e.dossier.parcoursActualise) {
     const p = e.dossier.patient;
+    if (e.dossier.creatinine.clairanceCockcroft != null && !estPositif(e.dossier.creatinine.clairanceCockcroft)) raisons.push('Clairance saisie invalide : renseigner une valeur strictement positive ou la laisser vide.');
     if (p.ageAns === null || !Number.isFinite(p.ageAns) || p.ageAns < 0 || !Number.isInteger(p.ageAns)) raisons.push('Âge entier requis avant la préparation.');
     if (!estPositif(p.poidsKg)) raisons.push('Poids requis avant la préparation.');
     if (!p.sexe) raisons.push('Sexe requis avant la préparation.');

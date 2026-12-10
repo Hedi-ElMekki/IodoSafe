@@ -43,7 +43,7 @@ export function Protocoles({ config, utilisateur, depot, surChangement }: {
   };
   return <div className="flex flex-col gap-4">
     <h2 className="text-[22px] font-semibold">Protocoles d’examen</h2>
-    <Bandeau niveau="attention">Protocoles de démonstration à valider ; les modifications ne changent pas encore les calculs du parcours.</Bandeau>
+    <Bandeau niveau="attention">Protocoles de démonstration à valider ; les modifications enregistrées s’appliquent aux nouveaux examens.</Bandeau>
     <label className="flex flex-col gap-1">Source des valeurs
       <input className="rounded border border-bordure p-2" value={origine} disabled={!modifiable} onChange={(e) => setOrigine(e.target.value)} />
     </label>

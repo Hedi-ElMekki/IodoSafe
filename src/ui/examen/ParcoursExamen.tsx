@@ -91,7 +91,6 @@ export function ParcoursExamen({ depot, utilisateur, id, quitter, configDemo }:
     <div className="flex min-h-0 grow flex-col gap-5">
       <EnteteExamen titre={`Examen ${examen.numeroExamen}`} sousTitre={`${libelleMode(examen.mode, examen.dossier.protocole?.id)} · ${utilisateur.nom}`}
         etape={NUMERO_ETAPE[vue]} retour={retour[vue]} configDemo={configDemo} />
-      {examen.dossier.protocole && <Bandeau niveau="attention">{examen.dossier.protocole.nom} — protocole de démonstration à valider.</Bandeau>}
       {info && vue !== 'saisie' && <div className="print:hidden"><Retour info={info} /></div>}
 
       {vue === 'saisie' && (
@@ -125,7 +124,7 @@ function Verification({ examen, config, surModifier, surContinuer }:
   const nonRens = Object.entries(d.antecedents).filter(([k, v]) => v === null && !(k === 'grossessePossible' && d.patient.sexe === 'M')).length;
   const lignes: [string, string][] = [
     ['Patient', `${nb(d.patient.ageAns, 'ans')} · ${nb(d.patient.poidsKg, 'kg')} · ${d.patient.sexe === 'F' ? 'femme' : d.patient.sexe === 'M' ? 'homme' : 'sexe non renseigné'}`],
-    ['Fonction rénale', d.creatinine.valeur === null ? 'Créatinine non disponible : eDFG non calculé'
+    ['Fonction rénale', d.creatinine.valeur === null ? (a.dfgIndirect?.calcule ? `Créatinine non dosée · DFGe indirect ${a.dfgIndirect.texte} mL/min/1,73 m² (créatinine reconstruite)` : 'Créatinine non disponible : eDFG non calculé')
       : `Créatinine ${String(d.creatinine.valeur).replace('.', ',')} ${uniteCreatinine(config)}${a.dfg.calcule ? ` → eDFG ${a.dfg.texte} mL/min/1,73 m²` : ''}`],
     ['Produit et voie', [produit?.nom ?? 'Produit non choisi', d.voie === 'veineuse' ? 'voie veineuse' : 'voie artérielle', d.calibre ? `cathéter ${d.calibre}` : 'calibre non renseigné',
       d.veinesFragiles ? 'veines fragiles' : 'veines non fragiles'].join(' · ')],

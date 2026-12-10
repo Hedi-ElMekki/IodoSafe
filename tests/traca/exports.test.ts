@@ -18,6 +18,14 @@ describe('Historique CSV', () => {
   const cellules = ligne.split(';');
   const col = (nom: string) => cellules[entete.split(';').indexOf(nom)];
 
+  it('exporte la clairance sans estimation tant que la méthode n’est pas confirmée', () => {
+    const examen = examenInjecte('urgence', (d) => { d.creatinine.clairanceCockcroft = 29; });
+    const texte = historiqueCsv([examen], configs);
+    const [titres, valeurs] = texte.replace('﻿', '').split('\r\n').map((l) => l.split(';'));
+    expect(valeurs[titres.indexOf('Clairance de la créatinine (mL/min)')]).toBe('29');
+    expect(valeurs[titres.indexOf('Créatinine estimée indicative (µmol/L)')]).toBe('');
+  });
+
   it('est lisible par un tableur français : BOM, « ; », virgule décimale, CRLF', () => {
     expect(csv.startsWith('﻿')).toBe(true);
     expect(csv.endsWith('\r\n')).toBe(true);

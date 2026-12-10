@@ -52,3 +52,25 @@ describe('CONTRAST QUEST : contrôles partiels sans données inventées', () => 
     expect(analyser(d, config).dfg.calcule).toBe(false);
   });
 });
+
+describe('CONTRAST QUEST : saisie informative des clairances', () => {
+  const cas = [
+    { numero: 1, age: 32, clairance: 100 },
+    { numero: 2, age: 60, clairance: 25 },
+    { numero: 3, age: 63, clairance: 54 },
+    { numero: 4, age: 50, clairance: 29 },
+    { numero: 6, age: 80, clairance: 20 },
+    { numero: 7, age: 45, clairance: 75 },
+    { numero: 8, age: 50, clairance: 75 },
+    { numero: 9, age: 25, clairance: 70 },
+    { numero: 10, age: 19, clairance: 80 },
+  ] as const;
+  it.each(cas)('cas $numero : aucune incidence de la clairance sur les règles', ({ age, clairance }) => {
+    const d = base('urgence', age);
+    const avant = analyser(d, config);
+    d.creatinine.clairanceCockcroft = clairance;
+    const apres = analyser(d, config);
+    expect(apres.dfg.calcule).toBe(false);
+    expect(apres.alertes).toEqual(avant.alertes);
+  });
+});
